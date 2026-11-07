@@ -1,0 +1,21 @@
+# OS / editor
+.DS_Store
+
+# Backend (Rails) — rails new was run with --skip-git, so its ignores live here
+backend/.env*
+backend/log/*
+!backend/log/.keep
+backend/tmp/*
+!backend/tmp/.keep
+backend/tmp/pids/*
+!backend/tmp/pids/.keep
+backend/storage/*
+!backend/storage/.keep
+backend/tmp/storage/*
+!backend/tmp/storage/.keep
+backend/config/master.key
+backend/config/credentials/*.key
+backend/.byebug_history
+backend/coverage/
+
+# Frontend has its own frontend/.gitignore (node_modules, dist, etc.)
