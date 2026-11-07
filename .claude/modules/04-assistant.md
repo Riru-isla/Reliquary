@@ -1,0 +1,41 @@
+# 04 · Assistant
+
+**Status:** outline (PLAN.md section 7 is detailed; needs a UI deep-dive)
+**Depends on:** 01. Some tools need 02 (`propose_shopping_list_change`) and 03 (`missing_paints`).
+
+## Purpose
+A conversational assistant that does data entry for me ("I just bought this box"), answers questions about my collection, and helps me finish incomplete records. **The AI proposes; plain code writes**: every change goes through a confirmation card.
+
+## Scope (from PLAN.md section 7)
+- `Ai::Assistant` on top of `ruby_llm`. Model and provider come from config (Ollama locally, a cloud model can be swapped in).
+- Tool framework: read tools run immediately; write tools only create an `ai_proposals` record.
+- `ai_conversations` / `ai_messages`, so chats survive reloads.
+- `POST /ai/chat` (SSE) and `POST /ai/confirmations/:id`.
+- The "I just bought a box" wizard (section 7.3).
+- Pending queue: the stub list, per-field suggestions with similar-item examples, a quick-review mode, `suggestion_logs`, and a count badge in the navigation.
+- Eval harness: `rake ai:eval` with about 20 synthetic cases, running against a mock provider in CI.
+
+## Screens (to deep-dive)
+1. **Chat:** streaming text, tool-activity indicators ("searching your collection…"), inline confirmation cards (approve / reject / edit?), conversation list.
+2. **Confirmation card:** what will be created or changed, grouped (product, new stubs, matches), and ambiguous matches resolved inline ("same model?").
+3. **Pending queue:** stubs with `missing_fields` chips, a "Suggest" button, and accept/edit/reject per field.
+4. **Quick review:** one stub at a time with the suggestion preloaded, swipe or keys to go to the next.
+
+## Changes since PLAN.md
+- `propose_update_status(owned_item_id, …)` no longer fits: owned items have no status. It becomes a project-level tool (for example `propose_project_status_change`), to be defined after the Workbench deep-dive.
+- The wizard and matching must use the `factions` and `games` tables (including faction `aliases`) instead of free-text attributes.
+
+## Open questions
+- [ ] Which machine runs the local model, and which model size? (PLAN.md open decision 2.)
+- [ ] Can a confirmation card be **edited** before approving, or only approved/rejected?
+- [ ] Is the chat a full screen (tab) or a sheet you can open from any screen?
+- [ ] Should the wizard also accept a **photo of the box** (vision model), or text only?
+- [ ] Voice input?
+
+## Done when
+- [ ] (PLAN.md Phase 3) I tell the assistant about a box with its contents (synthetic example in the eval file), approve the card, and get matched items plus stubs. Then "how many models are pending?" returns the correct count.
+- [ ] Tool specs prove that write tools only create proposals.
+- [ ] `rake ai:eval` runs against the mock provider in CI.
+
+## Implementation notes
+_To be filled in._

@@ -4,6 +4,8 @@
 
 This document is the spec for the implementation. Build it phase by phase (see "Phases"). Do not skip ahead. Each phase must be usable and tested before the next starts.
 
+> **Modules (2026-11-07):** the phases are now split into module docs in [`modules/`](modules/README.md). This file stays the master spec for principles, stack and cross-cutting rules. Each module doc holds the detailed scope, screens and open questions for its part of the app. See section 9 for how phases map to modules.
+
 ---
 
 ## 1. Goals and non-goals
@@ -19,7 +21,7 @@ This document is the spec for the implementation. Build it phase by phase (see "
 - 3D viewer / VR room.
 - Web-scraping agent that gathers data automatically.
 - Rules, points, or game-balance data.
-- Multi-tenant public product. The app is single-user, but data is account-scoped from day one so a second user (e.g. a Lego collection) can be added later.
+- Multi-tenant public product. The app is single-user, but data is account-scoped from day one so a second user can be added later.
 - Deployment decisions (see "Open decisions").
 
 ---
@@ -29,7 +31,7 @@ This document is the spec for the implementation. Build it phase by phase (see "
 1. **The AI proposes, plain code writes.** LLM output is never written to the database directly. The model parses text and calls tools. Tools validate input, and anything that creates or changes data goes through a confirmation step shown to the user.
 2. **Counts and lookups are SQL, not model judgment.** "How many models are pending?" is a tool call that runs a query. The model only words the answer.
 3. **Capture fast, enrich later.** Creating a record needs minimal data. Completeness is computed, not stored.
-4. **Generic core, domain modules.** The core has no 40K assumptions (no `faction` column). Domain-specific fields live in a JSONB `attributes` column, and painting features live in their own namespaced module.
+4. **Generic core, domain modules.** The core has no hard-coded 40K values. Factions and games are user-managed tables, never enums or fixed lists in code. Domain-specific fields live in a JSONB `attributes` column, and painting features live in their own namespaced module.
 5. **Account scoping everywhere.** Every table has `account_id`. Every query goes through the current account.
 6. **Safe by default.** No destructive operation runs by default. Deletes are soft (`discarded_at`) unless stated otherwise. Migrations must be reversible. Seed and fixture data is synthetic.
 
@@ -43,7 +45,10 @@ reliquary/
   frontend/         Vue 3 + Vite + TypeScript PWA
   bin/dev           starts Rails, Vite and the job worker together
   README.md         commands for both sides
-  PLAN.md           this file
+  CLAUDE.md         entry point for coding agents
+  .claude/
+    PLAN.md         this file
+    modules/        one spec per module (see modules/README.md)
 ```
 
 Each side has its own tests and can be run independently.
@@ -83,6 +88,8 @@ The repository is **private**, under a personal GitHub account. Do not publish i
 
 All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means a nullable `discarded_at` column (soft delete).
 
+> **Updated 2026-11-07, see [01-collection.md](modules/01-collection.md):** `factions` (a self-referencing tree) and `games` (many-to-many with catalog items) are tables now. **Owned items have no painting status:** status, split and status history move to Workbench projects ([03-workbench.md](modules/03-workbench.md)). The module docs win where this section differs.
+
 ### Core (generic)
 
 | Table | Purpose | Key columns |
@@ -92,7 +99,7 @@ All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means
 | `catalog_items` | What exists, unit level (a "model" in the miniature sense, e.g. "Logan Grimnar") | `name`, `kind`, `attributes` (jsonb), `status` (`stub`/`reviewed`), `created_via` (`wizard`/`manual`/`import`), `reviewed_at`, `embedding` (vector) |
 | `products` | A sellable box | `name`, `sku` (nullable), `source_url` (nullable), `attributes` (jsonb), `last_verified_at` |
 | `product_contents` | Box contents | `product_id`, `catalog_item_id`, `quantity` |
-| `owned_items` | What I own | `catalog_item_id`, `product_id` (nullable, origin), `quantity`, `status`, `acquired_at`, `notes` |
+| `owned_items` | What I own (one row per acquisition) | `catalog_item_id`, `product_id` (nullable, origin), `quantity`, `acquired_at`, `notes` |
 | `photos` | Images (Active Storage attachment) | polymorphic `subject` (catalog_item / owned_item / product) |
 | `tags`, `taggings` | Free tags | `name` |
 | `suggestion_logs` | AI suggestion audit | `subject` (polymorphic), `field`, `suggested_value`, `final_value`, `outcome` (`accepted`/`edited`/`rejected`), `model_name`, `prompt_version` |
@@ -100,9 +107,8 @@ All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means
 **Rules**
 - `product_contents.quantity` is a plain per-product fact. Never derive one box's contents from another's (a box of 15 is not "3 boxes of 5").
 - Buying a product creates `owned_items` from that product's contents as a snapshot. Later changes to the product do not alter existing owned items.
-- `owned_items` are grouped rows ("15 Terminators, boxed"), not one row per model. Provide a **split** operation: take N from a row into a new row with a different status. The two quantities must sum to the original.
-- Statuses for owned items are configurable per collection type. For miniatures: `boxed`, `built`, `primed`, `wip`, `done`. Store as a string validated against the account's collection-type config.
-- A `catalog_item` is **complete** when it has a name, a photo, and a faction (from `attributes`). Completeness is a Ruby method (`#missing_fields`), not a column. The stub queue is `status = 'stub'`, and a record automatically becomes `reviewed` when `missing_fields` is empty after an update.
+- `owned_items` record quantities only, with no painting status. Painting status belongs to Workbench projects (module 03).
+- A `catalog_item` is **complete** when it has a name, a photo, a faction and at least one game. Completeness is a Ruby method (`#missing_fields`), not a column. The stub queue is `status = 'stub'`, and a record automatically becomes `reviewed` when `missing_fields` is empty after an update.
 
 ### Painting module (namespaced `Painting::`)
 
@@ -207,6 +213,19 @@ Write (create proposals only):
 
 Each phase ends with passing tests on both sides and a short note in the README on how to run it.
 
+**Mapping to modules** (the module docs are the source of truth for scope):
+
+| Phase | Module |
+|---|---|
+| 0 Scaffolding | [00 Foundation](modules/00-foundation.md) |
+| 1 Core inventory | [01 Collection](modules/01-collection.md) |
+| 2 Paints and shopping list | [02 Paint Vault](modules/02-paint-vault.md) |
+| 4 Schemes and recipes | [03 Workbench](modules/03-workbench.md) (now built **before** the AI, and extended with painting projects) |
+| 3 AI wizard and pending queue | [04 Assistant](modules/04-assistant.md) |
+| 5 Natural-language search | [05 Discovery](modules/05-discovery.md) |
+| 6 Later | [99 Later](modules/99-later.md) |
+| (new) | [06 Home](modules/06-home.md), [07 Data & Settings](modules/07-data-settings.md) |
+
 ### Phase 0: Scaffolding
 - Monorepo layout, `bin/dev`, README.
 - Rails API + Postgres (with pgvector extension) + Solid Queue, Vue/Vite/TS + Pinia + Router, PWA plugin installed.
@@ -255,7 +274,6 @@ Each phase ends with passing tests on both sides and a short note in the README 
 - Knowledge vault (document chunks with game/source tags, hybrid retrieval, citations).
 - Store-catalog import into a **staging table** with bulk review (check site terms first; facts only, no images or copy).
 - LoRA for the categorization task, only if `suggestion_logs` show enough reviewed data and it beats example-prompting in the eval.
-- Second collection type (e.g. Lego) to validate the generic core.
 
 ---
 
@@ -287,7 +305,7 @@ Each phase ends with passing tests on both sides and a short note in the README 
 
 ## 12. Working agreements for the implementation
 
-- Work phase by phase. Open a branch per phase and summarize what was done and what is left at the end of each.
+- Work module by module (see `modules/README.md`), committing directly on `main` (no feature branches for now; a `develop` branch may come later, once there is a production install). Summarize what was done and what is left at the end of each module, in the module doc's "Implementation notes".
 - Write tests with the code, not after.
 - Keep migrations reversible, and never run destructive commands (drops, truncates, force pushes, mass deletes) without explicit confirmation from me.
 - Ask before adding a dependency not listed here.
