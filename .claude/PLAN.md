@@ -108,7 +108,7 @@ All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means
 - `product_contents.quantity` is a plain per-product fact. Never derive one box's contents from another's (a box of 15 is not "3 boxes of 5").
 - Buying a product creates `owned_items` from that product's contents as a snapshot. Later changes to the product do not alter existing owned items.
 - `owned_items` record quantities only, with no painting status. Painting status belongs to Workbench projects (module 03).
-- A `catalog_item` is **complete** when it has a name, a photo, a faction and at least one game. Completeness is a Ruby method (`#missing_fields`), not a column. The stub queue is `status = 'stub'`, and a record automatically becomes `reviewed` when `missing_fields` is empty after an update.
+- A `catalog_item` is **complete** when it has a name, a photo, a game and a faction. Completeness is a Ruby method (`#missing_fields`), not a column. The stub queue is `status = 'stub'`, and a record automatically becomes `reviewed` when `missing_fields` is empty after an update.
 
 ### Painting module (namespaced `Painting::`)
 
