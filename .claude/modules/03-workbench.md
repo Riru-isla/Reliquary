@@ -65,7 +65,7 @@ Proposed structure (the scheme/project split is still being confirmed with the u
 - **Pins:** a photo is attached to a part, and its pins point to child parts (`part_pins`: `photo_id`, `scheme_part_id`, `x`, `y`). This replaces PLAN.md's `scheme_regions`.
 - **Recipes are an account-wide library.** Several parts can use the same recipe (rider armour and bike armour), so it is written once.
 
-**Recipe usage and tags (decided):** "where did I use this recipe" and the recipe's tags (faction path, games, kit tags) are **derived** through recipe → parts → scheme → catalog item → projects, never copied onto the recipe. Manual tags on recipes are allowed. A cached or materialized version may be added later for search speed, but it is always computed.
+**Recipe usage and tags (decided):** "where did I use this recipe" and the recipe's tags (game, faction, subfaction, kit tags) are **derived** through recipe → parts → scheme → catalog item → projects, never copied onto the recipe. Manual tags on recipes are allowed. A cached or materialized version may be added later for search speed, but it is always computed.
 
 **Mixes (decided requirement):**
 - A recipe step can contain one or several paints (vault entries, including mediums and water), each with an amount.
@@ -183,7 +183,7 @@ Open questions for these screens: see "Open questions" (screens).
 - **Mixes:** select 2 or more paints, enter the amounts (drops, parts or percent), save. Conversion rules as in "Mixes" above.
 - **Duplicate detection:** when a new recipe has the same steps (same paints in the same order) as an existing one, or a very similar name, suggest: "This looks like 'Pink Horrors flesh' (used in 3 places). Use that one, create a new version of it, or keep this as a new recipe?" The same check applies when adding a scheme to a kit that already has schemes.
 
-**Inherited tags (decided 2026-11-10):** search must work on everything above a recipe or part, so tags are **inherited down the chain**: project tags → kit/model (faction path, games, model tags) → scheme → parent parts → part → recipe. A recipe used in several places inherits the union of all of them. Projects, parts, schemes and recipes can all have manual tags too. As decided above, inherited tags are computed, never copied (a cached index for search speed is allowed).
+**Inherited tags (decided 2026-11-10):** search must work on everything above a recipe or part, so tags are **inherited down the chain**: project tags → kit/model (games, faction, subfaction, model tags) → scheme → parent parts → part → recipe. A recipe used in several places inherits the union of all of them. Projects, parts, schemes and recipes can all have manual tags too. As decided above, inherited tags are computed, never copied (a cached index for search speed is allowed).
 
 **Scheme/recipe search:** filter by any tag (own or inherited), paint used, faction, game, project, and version family. "Show me everywhere I used this" works for recipes and schemes.
 

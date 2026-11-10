@@ -88,7 +88,7 @@ The repository is **private**, under a personal GitHub account. Do not publish i
 
 All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means a nullable `discarded_at` column (soft delete).
 
-> **Updated 2026-11-07, see [01-collection.md](modules/01-collection.md):** `factions` (a self-referencing tree) and `games` (many-to-many with catalog items) are tables now. **Owned items have no painting status:** status, split and status history move to Workbench projects ([03-workbench.md](modules/03-workbench.md)). The module docs win where this section differs.
+> **Updated 2026-11-07, see [01-collection.md](modules/01-collection.md):** `games`, `factions` and `subfactions` are tables now (Game → Faction → optional Subfaction; one game per model). Tags are shared across the whole app. **Owned items have no painting status:** status, split and status history move to Workbench projects ([03-workbench.md](modules/03-workbench.md)). The module docs win where this section differs.
 
 ### Core (generic)
 
