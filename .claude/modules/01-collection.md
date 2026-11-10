@@ -18,7 +18,7 @@ The database of my miniatures: which models exist, which boxes I have and what t
 ## User stories
 - I bought a box: I add it with its contents, and the owned quantities go up.
 - I see every model I own, with how many I have, and can filter by faction (including all its subfactions) and by game.
-- I take a photo of a model with my phone and attach it.
+- I take photos of a model with my phone and attach them (several, from different angles).
 - I add a model quickly with just a name and complete it later.
 - "Give me all the Chaos units I own" returns everything under Chaos, whichever subfaction, without typos splitting the results.
 
@@ -41,11 +41,21 @@ Supersedes PLAN.md section 5 where they differ. All tables have `account_id` and
 | `products` | `name`, `sku`, `source_url`, `attributes`, `last_verified_at`, `discarded_at` | as PLAN.md |
 | `product_contents` | `product_id`, `catalog_item_id`, `quantity` | as PLAN.md |
 | `owned_items` | `catalog_item_id`, `product_id` (nullable), `quantity`, `acquired_at`, `notes`, `discarded_at` | **One row per acquisition** ("10 Intercessors from box X, on this date"). **No `status` column.** Total owned for a model is the sum of its rows. |
-| `photos`, `tags`, `taggings` | | as PLAN.md |
+| `photos`, `photo_links` | | see "Photos" below |
+| `tags`, `taggings` | | as PLAN.md |
 
 **Completeness** (`CatalogItem#missing_fields`): a model is complete when it has a name, a photo, a faction and at least one game. Stubs become `reviewed` automatically when nothing is missing after an update.
 
 **Faction queries:** `Faction#self_and_descendant_ids` uses a recursive CTE. Filtering by "Chaos" includes every faction below it.
+
+## Photos (decided 2026-11-10)
+Photos are a **standalone entity**, not a property of one record. They are a core part of the app and are built here, because Collection is the first module that needs them.
+- `photos`: `account_id`, Active Storage file, `caption`, `taken_at` (from the file's metadata when available), `stage` (optional: the painting status the photo shows, for example `primed`), `discarded_at`.
+- `photo_links`: `photo_id`, polymorphic `subject`, `position`. **One photo can be linked to several records** (a finished bike shot belongs to the miniature and to the "Bike" part) without uploading it twice.
+- **Linkable for now:** catalog items (Models, this module), and in module 03: projects, project items (kits in a project), scheme parts and individual miniatures. In v1 the app links a new photo to the record on screen when it was taken (no picker). Other record types (boxes, recipes…) come later.
+- Any linked record can have **many** photos (angles, stages), ordered by `position`.
+- **Privacy:** location data (GPS) is stripped from the image metadata on upload. Phone photos taken at home would otherwise store the home address.
+- Uploads open the phone camera directly; libvips makes resized variants (thumbnail, medium, full).
 
 ## API
 REST under `/api/v1` for `catalog_items`, `products`, `product_contents`, `owned_items`, `factions`, `games`, `photos`, `tags`, plus:

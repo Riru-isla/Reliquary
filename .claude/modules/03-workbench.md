@@ -1,17 +1,38 @@
 # 03 · Workbench
 
-**Status:** outline. **Needs the biggest deep-dive**, because it goes beyond PLAN.md.
+**Status:** ready (spec agreed 2026-11-10; build after 01 and 02)
 **Depends on:** 01 (owned and catalog items), 02 (paints)
 
 ## Purpose
 My painting project manager. I start painting a miniature (or a squad), decide its colors with recipes pinned on a photo, see which paints I'm missing, and track my progress until it's done.
 
 ## What PLAN.md already defines
-- `recipes` + `recipe_steps`: an ordered list of paints with a technique per step.
-- `paint_schemes`: a scheme for a catalog item, with a photo.
+- `recipes` + `recipe_steps`: an ordered list of steps with paints (PLAN.md's fixed `technique` is replaced by free-text step descriptions, see below).
+- `schemes`: a scheme for a catalog item, with a photo.
 - `scheme_regions`: numbered pins on the photo (normalized x/y), each with a label and an optional recipe.
 - Missing paints for a scheme, with a one-click "add to shopping list".
 - Pin editor: a self-contained component working on normalized coordinates.
+
+## Data model (consolidated, authoritative)
+All tables have `account_id` and timestamps. The sections below explain the reasoning behind each decision.
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `painting_projects` | `name`, `notes`, `status` (`planned`/`started`/`done`), `started_at`, `finished_at`, `cover_photo_id`, `discarded_at` | Status is set by hand only |
+| `project_items` | `painting_project_id`, `catalog_item_id`, `quantity`, `scheme_id` (nullable), `position` | A "kit" card in the project |
+| `project_miniatures` | `project_item_id`, `name` (default "#1"…), `status` (`in_box`/`assembled`/`primed`/`wip`/`done`), `scheme_id` (nullable override of the item's scheme), `finished_at` | Created from the item's quantity |
+| `miniature_status_changes` | `project_miniature_id`, `from_status`, `to_status`, `changed_at` | Status history (audit) |
+| `schemes` | `catalog_item_id`, `name`, `notes`, `family_id`, `derived_from_id`, `version_number`, `change_note`, `locked_at` | Versioned (see "Versioning") |
+| `scheme_parts` | `scheme_id`, `parent_id`, `name`, `position`, `recipe_id` (nullable), `notes` | Tree of any depth |
+| `part_pins` | `photo_id`, `scheme_part_id`, `x`, `y` (0–1) | Pins on a part's photo pointing to child parts |
+| `recipes` | `name`, `notes`, `family_id`, `derived_from_id`, `version_number`, `change_note`, `locked_at` | Account-wide library, versioned |
+| `recipe_steps` | `recipe_id`, `position`, `description` (free text, optional), `mix_unit` (`drops`/`parts`/`percent`, nullable), `notes` | Shown as "Step 1, Step 2…" |
+| `recipe_step_paints` | `recipe_step_id`, `paint_id`, `amount` (decimal, nullable), `position` | One paint = a plain step; several = a mix |
+| `notes` | `body`, polymorphic `subject`, `status` (`open`/`converted`/`archived`), `recipe_id`, `discarded_at` | Quick notes |
+| `note_paints` | `note_id`, `paint_id`, `position` | Linked paint tokens |
+| `taggings` | (module 01's polymorphic tags) | Manual tags on projects, parts, schemes and recipes |
+
+**Locking rule:** a scheme or recipe version gets `locked_at` when any miniature with status `done` uses it (directly, or through a scheme part). Editing a locked version creates a new version.
 
 ## Moved here from Collection (decided 2026-11-07)
 **The collection records what I own; projects record what state it's in.** Owned items have no painting status. Everything about painting progress lives here:
@@ -21,36 +42,184 @@ My painting project manager. I start painting a miniature (or a squad), decide i
 - **Status history / audit:** every status change is recorded with its date, the old and new status, and the quantity. This feeds progress views and Home's recent activity.
 - **"Unstarted" (the pile of shame)** is derived: owned quantity minus the quantity in projects. It is not a stored status.
 
-## What's new (not in PLAN.md)
-A **project** entity: "I'm painting *these* models with *this* scheme". These are candidate features, to be decided in the deep-dive:
-- [ ] Start and finish dates
-- [ ] Progress photos over time (a before/after gallery)
-- [ ] Session log ("today: cloak base, 1.5 h")
-- [ ] Progress per region ("cloak done, armour pending")
-- [ ] Project status that drives the owned item's status (wip → done)
-- [ ] Several projects active at once, with a "currently on the desk" view
+## Decisions (2026-11-10)
+- **A project is a named folder for a painting goal**, of any size: "Paint this character", "Space Marines battlebox", "1000 points of White Scars".
+- **A project contains project items:** a kit/model (catalog item) plus a quantity. For example: Intercessors × 5, Outriders × 10, Land Speeder × 1.
+- **A project is not tied to a box (product).** Its items can come from any owned models, including the backlog, or from a box just bought.
+
+| Table | Key columns |
+|---|---|
+| `painting_projects` | `name`, `notes`, `status`, `started_at`, `finished_at`, `discarded_at` |
+| `project_items` | `painting_project_id`, `catalog_item_id`, `quantity` |
+
+Also decided:
+- "Start a project from a box" is a shortcut in the wizard that pre-fills items from the box contents, with no link to the box.
+- **No check against owned quantities in v1:** a project can include any number of miniatures, with no warning. How projects, the collection, Paint Vault and the shopping list cross-check each other is decided later (module 99).
+- One level of projects only (no projects inside projects) in v1.
+- Points are not calculated (PLAN.md non-goal); "1000 points" is just part of the name.
+
+## Parts, schemes and recipes (2026-11-10, being refined)
+Proposed structure (the scheme/project split is still being confirmed with the user):
+- **Parts:** sub-assemblies and paint areas are the same thing, a self-referencing tree (`scheme_parts.parent_id`) of any depth. For example: Rider → Armour / Undersuit / Leather; Bike → Armour / Engine; Base. Any part can have photos and a recipe.
+- **Scheme:** how I paint one kit. Code and table name: `Scheme` / `schemes` (decided 2026-11-10). The UI label is free to differ (for example "Painting guide"); it is only an i18n string, decided during the screen design. It belongs to a catalog item and holds the parts tree. Project items point to a scheme, so 10 Outriders share one scheme, and the same scheme can be reused across projects.
+- **Pins:** a photo is attached to a part, and its pins point to child parts (`part_pins`: `photo_id`, `scheme_part_id`, `x`, `y`). This replaces PLAN.md's `scheme_regions`.
+- **Recipes are an account-wide library.** Several parts can use the same recipe (rider armour and bike armour), so it is written once.
+
+**Recipe usage and tags (decided):** "where did I use this recipe" and the recipe's tags (faction path, games, kit tags) are **derived** through recipe → parts → scheme → catalog item → projects, never copied onto the recipe. Manual tags on recipes are allowed. A cached or materialized version may be added later for search speed, but it is always computed.
+
+**Mixes (decided requirement):**
+- A recipe step can contain one or several paints (vault entries, including mediums and water), each with an amount.
+- Mixes can be entered as drops (`3 drops red, 2 drops blue`), percentages (`40/60`) or parts (`1:3`). The app stores the proportions plus the format used for input, and shows the input format by default.
+- A toggle converts to any other format. When the ratio is awkward, it shows both the exact ratio and the nearest simple one (for example 30/70 → "3 : 7 exactly, or about 1 : 2").
+- The color swatch "mixer preview" is deferred to module 99.
+
+**Quick capture (decided requirement, implementation later):** recording colors mid-painting must take seconds. Proposal: a one-tap "quick note" per project where I type free text (`red cape: red 1, red 2, red 3, brown shade`) with paint autocomplete from Paint Vault, keeping unknown names. Later, the note is turned into a structured recipe on a part, by hand or by the assistant as a proposal to confirm. Voice capture comes with module 04.
+
+**Status (decided):** one general list: `in_box, assembled, primed, wip, done` (i18n keys), editable in module 07 later. No per-part status for now; add it only if real use shows a need. The status lives on each individual miniature (see "Miniatures" below).
+
+**Versioning of schemes and recipes (decided 2026-11-10):**
+- Every version is its own record, with `derived_from_id` and a `change_note` ("switched to Vallejo"). All versions share a `family_id` (the root). A family can be linear or branch (v3-Vallejo and v3-AK both current).
+- A version is **locked** once any miniature with status `done` uses it. Editing a locked version creates a new version automatically; unlocked versions are edited in place.
+- Each miniature records the exact scheme version (whose parts point to exact recipe versions) it was painted with. Finished miniatures never change.
+- New versions are adopted on request: "Update guide X and its N in-progress miniatures to v3?" Done miniatures are never offered.
+- A scheme version whose parts use a newer recipe version becomes a new scheme version, if the old one is locked.
+- Views: version history / family tree for a recipe or scheme; "where used" across the whole family.
+
+**Shelf story (target use case):** from a finished miniature → its photos → "Painted with: guide vN" → exact recipe versions → "Paint another like this" (starts a new project with that guide) → family view showing how the recipes evolved since.
+
+**Miniatures (decided):** a project item's quantity creates individual miniature records (`project_miniatures`: `project_item_id`, `status`, `scheme_version_id`, `finished_at`), each with its own status, photos and history, with bulk status changes.
+
+## Resolved feature list (2026-11-10)
+- [x] Progress photos: photos with `stage` and `taken_at` on projects, kits, parts and miniatures (a gallery view is module 99).
+- [x] Several projects active at once: yes, through the Active filter on the projects list.
+- [x] One record per individual miniature, with its own status (see "Miniatures").
+- [x] Schemes are reusable across projects; recipes form a shared library; both are versioned.
+- [x] Not-owned paints in a recipe: offered for the wishlist when saving.
+- [x] Statuses: `in_box, assembled, primed, wip, done`, editable in module 07.
+- [ ] ~~Progress per region~~: not in v1 (no per-part status).
+- [ ] ~~Project status driving miniature or owned status~~: no, project status is manual.
+- [ ] ~~Session log~~: not in v1; quick notes cover the main need.
 
 ## Open questions
-- [ ] **Which of the features above are in v1?**
-- [ ] **How a project holds models:** per model and quantity ("5 Intercessors") with a status per group, or one row per individual miniature? Per-group needs split/merge inside the project; per-miniature is simpler to reason about but more rows.
-- [ ] **Projects vs owned quantity:** can a project include more models than I own (for example models I'm about to buy)? Block it, warn, or allow it?
-- [ ] **Status list:** confirm the default (`built, primed, wip, done`) and that it is editable in module 07.
-- [ ] **Are schemes reusable?** One "Space Wolves armour" scheme for many projects, or one scheme per project? (PLAN.md attaches a scheme to a catalog item.)
-- [ ] **Are recipes shared?** A "grey armour" recipe used in several schemes, where editing it changes all of them?
-- [ ] **Photos:** scheme reference photos vs. progress photos. Are they the same thing?
-- [ ] **Techniques:** a fixed list (base, layer, wash, drybrush, glaze, edge highlight, contrast, airbrush…) or free text?
-- [ ] **Paint not owned while building a recipe:** add it to the shopping list directly from the recipe editor?
+None. All resolved on 2026-11-10:
+- **Owned quantity:** no warning or check in v1 (see "Also decided").
+- **No fixed techniques.** Steps are shown as "Step 1, Step 2, Step 3…", each with an optional free-text description ("grey gradient", "slapchop", "edge highlight"). Any painting style fits.
+- **Project dates:** `started_at` is recorded when I set the project to `started`, and `finished_at` when I set it to `done`. Both are editable. While in progress, the start date is shown discreetly (not prominent, so it doesn't feel like pressure). When the project is done, it shows the days elapsed ("Painted in 23 days").
 
-## Screens (to deep-dive)
-1. **Workbench home:** active projects ("on the desk"), progress, the next step.
-2. **Project detail:** models, scheme, progress, photos, log.
-3. **Scheme editor:** photo with draggable numbered pins; tap a pin to edit its label and recipe.
-4. **Recipe editor:** ordered steps (drag to reorder), paint picker with swatches and owned/missing state.
-5. **Missing paints panel:** a list with "add all to shopping list".
+## Screens (deep-dive in progress, 2026-11-10)
+
+Navigation: **Workbench tab → Projects list → Project → Painting screen** (one kit inside a project).
+
+### 1. Projects list (Workbench tab home)
+```
+┌─────────────────────────────────┐
+│ Workbench                    [+]│  ← create project
+│ [Active] [Planned] [Done] [All] │  ← filter chips
+├─────────────────────────────────┤
+│ [img] White Scars 1000 pts      │
+│       16 miniatures · 3 done    │
+│       ▓▓▓░░░░░░░  Active        │
+├─────────────────────────────────┤
+│ [img] Chaplain (weekend)        │
+│       1 miniature · Done        │
+└─────────────────────────────────┘
+```
+- One row per project: name, cover photo thumbnail, miniature count, progress, status.
+- Default order: most recently worked on first.
+
+### 2. Project view
+```
+┌─────────────────────────────────┐
+│ ← White Scars 1000 pts      [⋯] │
+│ ▓▓▓░░░░░░░ 3/16 done            │
+├────────────────┬────────────────┤
+│ [   photo   ]  │ [   photo   ]  │
+│ Outrider       │ Intercessor    │
+│ ×10 · 2 done   │ ×5 · Primed    │
+├────────────────┼────────────────┤
+│ [   photo   ]  │ [  + Add   ]   │
+│ Land Speeder   │    models      │
+│ ×1 · WIP       │                │
+└────────────────┴────────────────┘
+```
+- A grid of the project's kits (project items): photo, name, quantity and status summary.
+- "Add models" picks kits from the collection, with a quantity.
+
+### 3. Painting screen (one kit in a project): THE KEY SCREEN
+This is the screen open on the desk while painting. Its UX makes or breaks the app. Principles:
+- **One hand, dirty fingers:** large tap targets, minimal typing, the important actions always reachable with the thumb.
+- **Reading comes first:** the most frequent question is "what do I use on the armour?", so recipes must be readable at a glance, in large text.
+- **Keep the screen awake** while this screen is open (Wake Lock API), so the phone doesn't lock mid-painting.
+
+```
+┌─────────────────────────────────┐
+│ ← Outrider · White Scars    [⋯] │
+│ Scheme: White Scars Outrider v2 │
+│ Miniatures: (1✓)(2✓)(3●)(4○)…   │ ← tap to select, bulk status
+├─────────────────────────────────┤
+│ ▸ Rider                  [📷 2] │
+│   ▾ Armour   ■■■ White Scars wh │ ← tap: expands recipe steps
+│       1. Base   Corax White     │
+│       2. Wash   Apothecary Wh.  │
+│       3. Layer  White Scar      │
+│   ▸ Leather  ■■ Brown leather   │
+│ ▸ Bike                   [📷 0] │
+│ ▸ Base                          │
+├─────────────────────────────────┤
+│  [📷 Photo] [✎ Note] [◐ Status] │ ← quick-action bar, always visible
+└─────────────────────────────────┘
+```
+- **Parts tree** from the scheme. Each part shows its recipe name and color swatches; tapping expands the steps.
+- **Quick-action bar** (always at the bottom): Photo, Note (quick capture), Status. "Edit scheme" is in the ⋯ menu, because it isn't needed every minute.
+- **Miniature strip:** the individual miniatures with their status; tap to select one or several, then change status in bulk.
+
+Open questions for these screens: see "Open questions" (screens).
+
+### 4. Scheme editor (decided 2026-11-10)
+- **Terminology in the UI:** a *scheme* is the plan for a whole kit (parts tree); a *recipe* is the colors for one area ("Pink helmet", "Pink Horrors flesh"). Parts point to recipes.
+- **Building the tree:** add, rename, nest and reorder parts. A new scheme can start empty or as a copy (new version in the same family) of an existing scheme.
+- **Assigning colors to a part:** pick an existing recipe, or create one on the spot.
+- **Adding paints to a recipe step:** search Paint Vault, showing owned and not-owned paints alike (owned ones marked). When saving, if any paints used are not owned: "3 paints you don't own. Add them to your wishlist?" (one confirmation for all of them).
+- **Mixes:** select 2 or more paints, enter the amounts (drops, parts or percent), save. Conversion rules as in "Mixes" above.
+- **Duplicate detection:** when a new recipe has the same steps (same paints in the same order) as an existing one, or a very similar name, suggest: "This looks like 'Pink Horrors flesh' (used in 3 places). Use that one, create a new version of it, or keep this as a new recipe?" The same check applies when adding a scheme to a kit that already has schemes.
+
+**Inherited tags (decided 2026-11-10):** search must work on everything above a recipe or part, so tags are **inherited down the chain**: project tags → kit/model (faction path, games, model tags) → scheme → parent parts → part → recipe. A recipe used in several places inherits the union of all of them. Projects, parts, schemes and recipes can all have manual tags too. As decided above, inherited tags are computed, never copied (a cached index for search speed is allowed).
+
+**Scheme/recipe search:** filter by any tag (own or inherited), paint used, faction, game, project, and version family. "Show me everywhere I used this" works for recipes and schemes.
+
+### 5. Recipe editor
+Covered by the scheme editor above (create/edit from a part). A standalone recipe library screen (browse, search, version families) uses the same editor.
+
+### 6. Quick notes ("sticky notes") (decided 2026-11-10)
+Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and only then does it click. The moment it clicks is when it must be written down, in seconds, without stopping to build a recipe.
+- **Notes** are free-text sticky notes: "AK Vermilion red, Agrax Earthshade, highlight with 1:1 Vermilion + white". Typing a paint name suggests matches from Paint Vault; tapping a suggestion inserts a linked paint token (plain text also works).
+- **Attached to the context**, like photos: the project, the kit or the part on screen when the note is created.
+- **On the painting screen,** the ✎ button in the quick-action bar opens a new note instantly. Existing open notes for that kit show as small sticky chips that open with one tap.
+- **"Turn into recipe":** when the decision is made, one action creates a recipe from the note, pre-filled with the linked paints in order. I check it, adjust it, and save; it then goes through the normal duplicate detection. The note is kept, marked `converted` and linked to the recipe, as the story of how the recipe came about.
+- **Notes inbox:** a list of all open notes across projects, to process later.
+- Later (module 04): the assistant converts free text with unlinked paint names, and voice notes.
+
+| Table | Key columns |
+|---|---|
+| `notes` | `body` (text with paint tokens), polymorphic `subject`, `status` (`open` / `converted` / `archived`), `recipe_id` (nullable, set on conversion), `discarded_at` |
+| `note_paints` | `note_id`, `paint_id`, `position` (the linked paint tokens, for conversion) |
 
 ## Out of scope
 - AI help with schemes ("suggest a recipe for…"): module 04 or later.
 - Lore and official colour schemes: module 99 (knowledge vault).
+
+## Decisions on screens (2026-11-10)
+- **Squads vs individual miniatures, chosen in the "new project / add models" wizard:**
+  - *As a squad:* one kit card (Intercessors ×10). All miniatures share the kit's scheme. Each miniature can be **renamed** ("Sergeant", "Plasma gunner") and can **use a different scheme** (for example a sergeant variant with an extra power-sword part, created as a new version in the same scheme family).
+  - *As individual models:* one kit card per miniature (Kill Team, where every miniature is different).
+- **Project status is manual:** `planned`, `started`, `done`. No automation; marking a project done is the user's moment. Miniature statuses (`in_box` … `done`) stay individual and are also set by hand.
+- **Project cover photo:** chosen by the user. The suggested default is the Model photo (from the collection library) of one of its kits, for example the Land Speeder photo uploaded when creating the model.
+- **Photos v1 (keep it simple):** a photo is attached to whatever you are looking at when you take it: on the project screen → the project; on the painting screen → the kit; on a part → that part. No picker. Richer photo handling is module 99.
+- **Miniature strip:** always shown, including for single-miniature kits. Same screen for every kit, no special cases in the frontend.
+- **Not needed now:** a clickable mockup. Build, use, then adjust.
+
+## Open questions (screens)
+- [ ] Can a miniature be moved out of a squad card into its own card later (or the reverse)? Default if undecided: not in v1.
 
 ## Done when
 - [ ] (PLAN.md Phase 4) I can upload a photo, drop numbered pins, attach a recipe to each, and push the missing paints to my shopping list.

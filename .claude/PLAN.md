@@ -100,7 +100,7 @@ All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means
 | `products` | A sellable box | `name`, `sku` (nullable), `source_url` (nullable), `attributes` (jsonb), `last_verified_at` |
 | `product_contents` | Box contents | `product_id`, `catalog_item_id`, `quantity` |
 | `owned_items` | What I own (one row per acquisition) | `catalog_item_id`, `product_id` (nullable, origin), `quantity`, `acquired_at`, `notes` |
-| `photos` | Images (Active Storage attachment) | polymorphic `subject` (catalog_item / owned_item / product) |
+| `photos` + `photo_links` | Images as a standalone entity (Active Storage attachment), linkable to many records. See [01-collection.md](modules/01-collection.md), "Photos" | `photos`: `caption`, `taken_at`, `stage`; `photo_links`: `photo_id`, polymorphic `subject` |
 | `tags`, `taggings` | Free tags | `name` |
 | `suggestion_logs` | AI suggestion audit | `subject` (polymorphic), `field`, `suggested_value`, `final_value`, `outcome` (`accepted`/`edited`/`rejected`), `model_name`, `prompt_version` |
 
@@ -117,8 +117,8 @@ All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means
 | `paints` | Paint catalog | `brand`, `name`, `range`, `hex` (nullable), `attributes` |
 | `paint_stock` | My paints and shopping list | `paint_id`, `state` (`owned` / `wishlist` / `bought`), `quantity`, `notes` |
 | `recipes` | Reusable set of paints | `name`, `notes` |
-| `recipe_steps` | Ordered paints in a recipe | `recipe_id`, `paint_id`, `position`, `technique` (base/layer/wash/drybrush/etc.) |
-| `paint_schemes` | A painting scheme for a catalog item or owned item | `catalog_item_id`, `name`, `photo_id` |
+| `recipe_steps` | Ordered steps in a recipe (superseded, see [03-workbench.md](modules/03-workbench.md)) | `recipe_id`, `position`, `description` (free text); paints and mixes in `recipe_step_paints` |
+| `schemes` | A painting scheme for a catalog item or owned item | `catalog_item_id`, `name`, `photo_id` |
 | `scheme_regions` | A numbered pin on the photo | `paint_scheme_id`, `label` (e.g. "saddle"), `x`, `y` (normalized 0-1), `recipe_id` (nullable), `notes` |
 
 **Features this module must support**
@@ -129,7 +129,7 @@ All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means
 
 ## 6. API (JSON, under `/api/v1`)
 
-Standard REST resources for: `catalog_items`, `products`, `product_contents`, `owned_items` (plus `POST /owned_items/:id/split`), `photos`, `tags`, `paints`, `paint_stock`, `recipes`, `paint_schemes`, `scheme_regions`.
+Standard REST resources for: `catalog_items`, `products`, `product_contents`, `owned_items` (plus `POST /owned_items/:id/split`), `photos`, `tags`, `paints`, `paint_stock`, `recipes`, `schemes`, `scheme_regions`.
 
 Additional endpoints:
 - `GET /catalog_items/pending`: stubs, each with `missing_fields`.
@@ -260,7 +260,7 @@ Each phase ends with passing tests on both sides and a short note in the README 
 **Done when:** I can say "I just bought the Champions of Fenris box, it has Logan Grimnar, Arjac Rockfist and 15 Wolf Guard Terminators", approve a confirmation card, and get matched items plus stubs. Then "how many models are pending?" returns the correct count.
 
 ### Phase 4: Schemes and recipes
-- `recipes`, `recipe_steps`, `paint_schemes`, `scheme_regions`.
+- `recipes`, `recipe_steps`, `schemes`, `scheme_regions`.
 - Pin editor component, recipe editor, "missing paints" with add-to-shopping-list action.
 
 **Done when:** I can upload a photo, drop numbered pins, attach a recipe to each, and push the missing paints to my shopping list.
