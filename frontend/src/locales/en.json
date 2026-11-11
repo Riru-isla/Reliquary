@@ -1,0 +1,113 @@
+{
+  "common": {
+    "appName": "Reliquary",
+    "back": "Back",
+    "loading": "Loading…"
+  },
+  "nav": {
+    "main": "Main navigation",
+    "collection": "Collection",
+    "paints": "Paints",
+    "workbench": "Workbench",
+    "assistant": "Assistant",
+    "more": "More"
+  },
+  "auth": {
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your collection",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in"
+    },
+    "logout": "Sign out"
+  },
+  "collection": {
+    "title": "Collection",
+    "empty": {
+      "title": "Your collection is empty",
+      "description": "Boxes and models you add will show up here."
+    }
+  },
+  "more": {
+    "title": "More",
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "themeDark": "Dark",
+    "themeLight": "Light",
+    "language": "Language",
+    "account": "Account",
+    "signedInAs": "Signed in as {email}"
+  },
+  "errors": {
+    "unauthenticated": "Your session has ended. Please sign in again.",
+    "invalid_credentials": "That email and password don't match.",
+    "rate_limited": "Too many attempts. Wait a few minutes and try again.",
+    "not_found": "We couldn't find that.",
+    "bad_request": "Something is missing from the request.",
+    "validation_failed": "Some fields need fixing.",
+    "network_error": "Can't reach the server. Check your connection.",
+    "server_error": "Something went wrong on the server.",
+    "unknown": "Something went wrong."
+  },
+  "primevue": {
+    "accept": "Yes",
+    "reject": "No",
+    "choose": "Choose",
+    "upload": "Upload",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "apply": "Apply",
+    "today": "Today",
+    "weekHeader": "Wk",
+    "firstDayOfWeek": 1,
+    "dateFormat": "dd/mm/yy",
+    "dayNames": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    "dayNamesShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    "dayNamesMin": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+    "monthNames": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "monthNamesShort": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ],
+    "weak": "Weak",
+    "medium": "Medium",
+    "strong": "Strong",
+    "passwordPrompt": "Enter a password",
+    "emptyMessage": "No available options",
+    "emptyFilterMessage": "No results found",
+    "emptySearchMessage": "No results found",
+    "emptySelectionMessage": "No selected item",
+    "searchMessage": "{0} results are available",
+    "selectionMessage": "{0} items selected",
+    "aria": {
+      "close": "Close",
+      "previous": "Previous",
+      "next": "Next",
+      "navigation": "Navigation"
+    }
+  }
+}

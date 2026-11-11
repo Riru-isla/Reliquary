@@ -1,0 +1,113 @@
+{
+  "common": {
+    "appName": "Reliquary",
+    "back": "Volver",
+    "loading": "Cargando…"
+  },
+  "nav": {
+    "main": "Navegación principal",
+    "collection": "Colección",
+    "paints": "Pinturas",
+    "workbench": "Mesa de trabajo",
+    "assistant": "Asistente",
+    "more": "Más"
+  },
+  "auth": {
+    "login": {
+      "title": "Hola de nuevo",
+      "subtitle": "Entra en tu colección",
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "submit": "Entrar"
+    },
+    "logout": "Cerrar sesión"
+  },
+  "collection": {
+    "title": "Colección",
+    "empty": {
+      "title": "Tu colección está vacía",
+      "description": "Las cajas y los modelos que añadas aparecerán aquí."
+    }
+  },
+  "more": {
+    "title": "Más",
+    "appearance": "Apariencia",
+    "theme": "Tema",
+    "themeDark": "Oscuro",
+    "themeLight": "Claro",
+    "language": "Idioma",
+    "account": "Cuenta",
+    "signedInAs": "Sesión iniciada como {email}"
+  },
+  "errors": {
+    "unauthenticated": "Tu sesión ha terminado. Vuelve a entrar.",
+    "invalid_credentials": "El correo y la contraseña no coinciden.",
+    "rate_limited": "Demasiados intentos. Espera unos minutos y vuelve a probar.",
+    "not_found": "No lo hemos encontrado.",
+    "bad_request": "Falta algo en la petición.",
+    "validation_failed": "Hay campos que corregir.",
+    "network_error": "No se puede conectar con el servidor. Revisa tu conexión.",
+    "server_error": "Algo ha fallado en el servidor.",
+    "unknown": "Algo ha fallado."
+  },
+  "primevue": {
+    "accept": "Sí",
+    "reject": "No",
+    "choose": "Elegir",
+    "upload": "Subir",
+    "cancel": "Cancelar",
+    "clear": "Limpiar",
+    "apply": "Aplicar",
+    "today": "Hoy",
+    "weekHeader": "Sem",
+    "firstDayOfWeek": 1,
+    "dateFormat": "dd/mm/yy",
+    "dayNames": ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+    "dayNamesShort": ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
+    "dayNamesMin": ["D", "L", "M", "X", "J", "V", "S"],
+    "monthNames": [
+      "enero",
+      "febrero",
+      "marzo",
+      "abril",
+      "mayo",
+      "junio",
+      "julio",
+      "agosto",
+      "septiembre",
+      "octubre",
+      "noviembre",
+      "diciembre"
+    ],
+    "monthNamesShort": [
+      "ene",
+      "feb",
+      "mar",
+      "abr",
+      "may",
+      "jun",
+      "jul",
+      "ago",
+      "sep",
+      "oct",
+      "nov",
+      "dic"
+    ],
+    "weak": "Débil",
+    "medium": "Media",
+    "strong": "Fuerte",
+    "passwordPrompt": "Escribe una contraseña",
+    "emptyMessage": "No hay opciones disponibles",
+    "emptyFilterMessage": "No hay resultados",
+    "emptySearchMessage": "No hay resultados",
+    "emptySelectionMessage": "Nada seleccionado",
+    "searchMessage": "{0} resultados disponibles",
+    "selectionMessage": "{0} elementos seleccionados",
+    "aria": {
+      "close": "Cerrar",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "navigation": "Navegación"
+    }
+  }
+}

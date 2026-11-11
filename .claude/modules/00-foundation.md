@@ -1,6 +1,6 @@
 # 00 · Foundation
 
-**Status:** building
+**Status:** building (all checks pass except CI, which needs the first push; see Implementation notes)
 **Depends on:** —
 
 ## Purpose
@@ -72,7 +72,7 @@ Everything the other modules stand on: dev environment, login, account scoping, 
 - Settings UI: module 07.
 
 ## Decisions (2026-11-07)
-- **UI kit: PrimeVue 5** (changed from 4 on 2026-11-11, because 5 is the current release), themed from the Aura preset with Reliquary color tokens. Build custom components only where PrimeVue has nothing suitable (for example the bottom tab bar and the pin editor). Reason: library components are better tested and handle accessibility, keyboard and edge cases. PrimeVue's own built-in text (for example "No results") is translated through its locale option, in sync with `vue-i18n`.
+- **UI kit: PrimeVue 4.5**, themed from the Aura preset with Reliquary color tokens. (2026-11-11: PrimeVue 5 was considered, but since July 2026 it is no longer MIT: it needs a Community License key from primeui.dev, renewed yearly, and shows a notice without one. 4.5 stays MIT with no key. Revisit only if 4.5 becomes a problem.) Build custom components only where PrimeVue has nothing suitable (for example the bottom tab bar and the pin editor). Reason: library components are better tested and handle accessibility, keyboard and edge cases. PrimeVue's own built-in text (for example "No results") is translated through its locale option, in sync with `vue-i18n`.
 - **Pagination: `pagy`.** Filtering uses explicit scopes, not Ransack.
 - **Theme:** dark by default; light also available.
 - **i18n:** from day one, with English and Spanish to start (see the "Internationalization" section).
@@ -84,20 +84,57 @@ Everything the other modules stand on: dev environment, login, account scoping, 
 ## Approved dependencies for this module
 Approved, so no need to ask again. Anything else still needs asking (PLAN.md section 12).
 - **Backend gems:** `rspec-rails`, `factory_bot_rails`, `webmock`, `simplecov`, `neighbor`, `ruby_llm`, `pagy`
-- **Frontend packages:** `primevue` 5 plus its theme package (`@primeuix/themes`, Aura preset), `vue-i18n`, `lucide-vue-next`, `vite-plugin-pwa`
+- **Frontend packages:** `primevue` 4.5 plus its theme package (`@primeuix/themes` 1.x, Aura preset; both MIT), `vue-i18n`, `lucide-vue-next`, `vite-plugin-pwa`
 - **System:** `postgresql@18`, `pgvector` and `vips` (Homebrew)
 
 ## Open questions
 None. All resolved on 2026-11-07.
 
 ## Done when
-- [ ] `bin/dev` starts everything. Opening `http://localhost:5173` shows the login screen.
-- [ ] I can log in with a user created by the rake task, see the app shell with an empty Collection page, and log out.
-- [ ] A request spec proves account A cannot read account B's data.
-- [ ] The PWA manifest is valid (Chrome DevTools › Application › Manifest shows no installability errors; Lighthouse no longer has this check).
-- [ ] Backend line coverage is 100%, and the suite fails below it.
+- [x] `bin/dev` starts everything. Opening `http://localhost:5173` shows the login screen.
+- [x] I can log in with a user created by the rake task, see the app shell with an empty Collection page, and log out.
+- [x] A request spec proves account A cannot read account B's data.
+- [x] The PWA manifest is valid (Chrome DevTools › Application › Manifest shows no installability errors; Lighthouse no longer has this check).
+- [x] Backend line coverage is 100%, and the suite fails below it.
 - [ ] CI is green on both jobs.
-- [ ] The root README explains setup and the common commands.
+- [x] The root README explains setup and the common commands.
 
 ## Implementation notes
-_To be filled in._
+Built on 2026-11-11.
+
+**Backend**
+- PostgreSQL 18.6 + pgvector 0.8.7 (Homebrew) on port 5433; `DATABASE_PORT`/`DATABASE_HOST` override it (CI uses 5432). Development has a separate queue database (`reliquary_development_queue`) so `bin/jobs` runs Solid Queue like production; tests use the `:test` job adapter.
+- Gems: `pagy` 43, `neighbor`, `ruby_llm`, `bcrypt` (enabled by the auth generator), `rspec-rails`, `factory_bot_rails`, `webmock`, `simplecov`.
+- Auth: the Rails 8 generator, adapted for JSON. `Authentication` renders a 401 error instead of redirecting. The signed session cookie is HttpOnly, `SameSite=Lax`, and `Secure` in production. Login is rate-limited (10 per 3 minutes → `rate_limited`). The generator's HTML controllers, password-reset controller/mailer and ActionCable connection were removed (changing the password belongs to module 07).
+- Endpoints: `POST/DELETE /api/v1/session`, `GET /api/v1/me`; unknown `/api/v1/*` paths return the JSON `not_found` error.
+- `Api::V1::BaseController` = `ErrorRendering` (error shape; validation errors give per-field codes in `details`, from `errors.details`) + `Authentication` + `Paginated` (`render_page(scope, serializer)`, `?page=&per_page=`, 25 by default, 100 max). Serializers are plain modules with `.call(record)` in `app/serializers/`.
+- `Current.account` comes from the session's user. `sessions` has no `account_id`: it is auth plumbing that belongs to a user, and the spec lists `account_id` only on `users`.
+- `rake reliquary:create_user` asks for account name (default "My collection", reused if it exists), email, password and confirmation (hidden on a terminal). Logic in `lib/reliquary/user_creator.rb`.
+- Seeds: the synthetic demo login `demo@example.com` / `reliquary-demo`, development only.
+- Cross-account proof: `spec/requests/api/v1/base_controller_spec.rb` uses a test-only endpoint over `Current.account.users` (no domain tables exist yet). Each module adds real cross-account specs for its endpoints.
+- Coverage: `SimpleCov.start` in `spec/rails_helper.rb`, settings in `.simplecov`, all of `app/` and `lib/` eager-loaded so untested files count. The 100% line gate is set in an `after(:suite)` hook: it applies when the whole suite runs and always when `CI` is set, so running one spec file doesn't fail. Verified that a full run with an uncovered method exits non-zero. Branch coverage is reported (currently 100%) but not enforced.
+
+**Frontend**
+- Packages: `primevue` 4.5.5 + `@primeuix/themes` 1.2.5 (MIT; v5 rejected for its license, see Decisions), `vue-i18n` 11, `lucide-vue-next` 1, `vite-plugin-pwa` 2.
+- Theme: `src/theme/preset.ts` (Aura with an amber primary on zinc dark / stone light surfaces) and `src/theme/tokens.css` (app variables built only from the preset's). Dark is the default; `<html class="app-dark">` toggles it. The choice is stored per device (`reliquary.theme`), with storage failures tolerated.
+- i18n: `src/locales/en.json`, `es.json`. Language = saved choice, else the first supported browser language, else English; the selector shows each language's own name (`Intl.DisplayNames`). PrimeVue's built-in text comes from each locale's `primevue` section. Dates and numbers: `src/i18n/format.ts` (Intl).
+- Safety nets: a Vitest test fails when a locale misses or adds keys versus `en.json`, and ESLint's `vue/no-bare-strings-in-template` fails on hard-coded template text.
+- API client `src/api/client.ts`: `apiRequest` (same-origin cookie, JSON), `ApiError { status, code, details }` (`network_error` / `server_error` when the server didn't send the error shape), a global 401 handler that clears the user and goes to login (login and the session check opt out). `errorMessageKey` maps a code to `errors.<code>`.
+- Router guard checks the session once (`GET /me`), sends signed-out users to `/login?redirect=…` and only follows in-app redirects after login.
+- Shell: `AppNav` is the bottom tab bar on phones and a side rail from 768px. Visible tabs: Collection and More (`src/navigation/tabs.ts`, the others are `enabled: false`). More holds the theme switch, language selector and sign out until module 07.
+- Wrappers in `src/components/ui/` (PageHeader, EmptyState, StatusBadge → PrimeVue Tag, ListItem), each with a Vitest test. 54 Vitest tests in total.
+- PWA: manifest `name`/`short_name` "Reliquary", standalone, placeholder icons (192, 512, maskable 512, apple-touch) drawn with libvips. The service worker precaches the app shell only; `/api` is never cached. Chrome reports no installability errors on a production build (`e2e/login.spec.ts`, via the DevTools protocol).
+- Playwright: login (wrong password, then right), session survives a reload, More, sign out, protected page redirects to login. Runs on a desktop and a phone (Pixel 7) viewport. Chromium only.
+
+**Repo**
+- Root `.tool-versions` pins Node 24.22.2 and Ruby 3.4.9 (the global Node default, 24.2.0, is below what the frontend requires).
+- `bin/dev` is a plain bash script (no foreman): prefixes each process's output and stops all of them on Ctrl-C.
+- CI: `.github/workflows/ci.yml` as specified, plus Brakeman. Not run yet: it needs a push to GitHub.
+
+**Deviations from the spec**
+- Only the cookie middleware was added back, not the Rack session store: the session lives in the `sessions` table and nothing uses the Rack session.
+- No password reset screen or emails (no mail delivery in this app; module 07 covers changing the password).
+
+**Follow-ups**
+- Push to GitHub to run CI the first time, then tick the CI check and set this module to `done`.
+- The Vue DevTools button shows at the bottom of the screen in development and overlaps the tab bar on phone sizes. It's dev-only; remove `vueDevTools()` from `vite.config.ts` if it gets in the way.

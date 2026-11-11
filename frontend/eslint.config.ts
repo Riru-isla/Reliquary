@@ -23,6 +23,16 @@ export default defineConfigWithVueTs(
   vueTsConfigs.recommended,
 
   {
+    name: 'app/i18n',
+    files: ['src/**/*.vue'],
+    ignores: ['src/**/__tests__/**'],
+    rules: {
+      // Every user-facing string goes through t() (00-foundation, "Internationalization").
+      'vue/no-bare-strings-in-template': 'error',
+    },
+  },
+
+  {
     ...pluginPlaywright.configs['flat/recommended'],
     files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}'],
   },
