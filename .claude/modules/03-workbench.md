@@ -36,7 +36,7 @@ All tables have `account_id` and timestamps. The sections below explain the reas
 
 ## Moved here from Collection (decided 2026-11-07)
 **The collection records what I own; projects record what state it's in.** Owned items have no painting status. Everything about painting progress lives here:
-- **Statuses** (`built, primed, wip, done`, configurable): on the models *inside a project*. A project can mark all 5 Intercessors as primed, or only 2.
+- **Statuses** (`in_box, assembled, primed, wip, done`, see "Status (decided)"): on the models *inside a project*. A project can mark all 5 Intercessors as primed, or only 2.
 - **Equivalents of split/merge:** handled by how a project tracks its models (see the open questions).
 - **Bulk status changes:** within a project.
 - **Status history / audit:** every status change is recorded with its date, the old and new status, and the quantity. This feeds progress views and Home's recent activity.
@@ -220,6 +220,10 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 
 ## Open questions (screens)
 - [ ] Can a miniature be moved out of a squad card into its own card later (or the reverse)? Default if undecided: not in v1.
+
+## To discuss before building (raised 2026-11-11, the user wants to settle these when 03 comes up)
+- [ ] **v1 scope and build order.** "Done when" defers to "whatever the deep-dive puts in v1", and quick notes are "implementation later" in one place but fully specified elsewhere. Proposal: everything in this doc is v1, built in two passes. 03a: projects, kits, miniatures and status history, schemes with the parts tree and pins, recipes with steps and mixes, missing paints → wishlist, the painting screen. 03b: versioning (locking, adoption, family views), duplicate detection, inherited-tag search, quick notes and the inbox. Versioning columns exist from 03a.
+- [ ] **Pins on the whole model.** Pins sit on a part's photo and point to child parts, so top-level parts (Rider, Bike, Base) have no photo to be pinned on. Proposal: every scheme gets an automatic root part (the kit itself) whose photo holds the top-level pins.
 
 ## Done when
 - [ ] (PLAN.md Phase 4) I can upload a photo, drop numbered pins, attach a recipe to each, and push the missing paints to my shopping list.

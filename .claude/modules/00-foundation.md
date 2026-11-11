@@ -1,6 +1,6 @@
 # 00 · Foundation
 
-**Status:** ready
+**Status:** building
 **Depends on:** —
 
 ## Purpose
@@ -10,14 +10,14 @@ Everything the other modules stand on: dev environment, login, account scoping, 
 - `backend/`: Rails 8.1.4 API-only app, module `Reliquary`, PostgreSQL, Solid Queue/Cache/Cable. Generated with `-T --skip-git --skip-kamal --skip-ci`, so it has no test framework yet, no Kamal and no CI.
 - `frontend/`: Vue 3 + Vite + TypeScript, Pinia, Vue Router, Vitest, Playwright, ESLint, oxlint, Prettier. Package name `reliquary`. Still contains the create-vue demo pages.
 - The root `.gitignore` covers the Rails ignores, because the backend has no `.gitignore` of its own.
-- Toolchain: Ruby 3.4.9, Node 24.22.2 (global via asdf), PostgreSQL 14 (Homebrew).
+- Toolchain: Ruby 3.4.9, Node 24.22.2 (installed via asdf; the global default is 24.2.0, so the repo pins 24.22.2 in `.tool-versions`), PostgreSQL 14 (Homebrew), replaced for this app by PostgreSQL 18 (see "Decisions").
 - Initial commit `248fbc7` is on `main`.
 
 ## Scope
 
 ### Dev environment
-- Install the system libraries pgvector (for Postgres 14) and libvips.
-- Backend gems listed in PLAN.md: `rspec-rails`, `factory_bot_rails`, `webmock`, `neighbor`, `ruby_llm`. Add `ruby_llm` and `neighbor` now, unused until modules 04 and 05.
+- Install PostgreSQL 18, pgvector and libvips (Homebrew). Postgres 18 runs on **port 5433**, next to the existing Postgres 14 on 5432, which holds other projects' databases and must not be touched.
+- Backend gems listed in PLAN.md: `rspec-rails`, `factory_bot_rails`, `webmock`, `simplecov`, `neighbor`, `ruby_llm`. Add `ruby_llm` and `neighbor` now, unused until modules 04 and 05.
 - Enable the `vector` and `pg_trgm` extensions in a reversible migration.
 - `bin/dev` at the repo root starts Rails (3000), Vite (5173) and the Solid Queue worker together.
 - The Vite dev server proxies `/api` to Rails, so the browser only ever sees one origin.
@@ -57,10 +57,10 @@ Everything the other modules stand on: dev environment, login, account scoping, 
 
 ### PWA
 - `vite-plugin-pwa`: manifest with `name` and `short_name` both "Reliquary", theme color, and placeholder icons (192, 512, maskable).
-- Service worker registered and precaching the app shell. Offline data caching comes in module 02.
+- Service worker registered and precaching the app shell. Offline data caching is postponed (module 99).
 
 ### CI
-- GitHub Actions in `.github/workflows/ci.yml` at the repo root: a backend job (Postgres service with pgvector image, RSpec, RuboCop) and a frontend job (type-check, lint, Vitest, build). Playwright stays local for now.
+- GitHub Actions in `.github/workflows/ci.yml` at the repo root: a backend job (Postgres 18 service with pgvector image, RSpec with the 100% coverage gate, RuboCop) and a frontend job (type-check, lint, Vitest, build). Playwright stays local for now.
 
 ## Business rules
 - A user can never read or change another account's data. Request specs prove this with two accounts.
@@ -72,18 +72,20 @@ Everything the other modules stand on: dev environment, login, account scoping, 
 - Settings UI: module 07.
 
 ## Decisions (2026-11-07)
-- **UI kit: PrimeVue 4**, themed from the Aura preset with Reliquary color tokens. Build custom components only where PrimeVue has nothing suitable (for example the bottom tab bar and the pin editor). Reason: library components are better tested and handle accessibility, keyboard and edge cases. PrimeVue's own built-in text (for example "No results") is translated through its locale option, in sync with `vue-i18n`.
+- **UI kit: PrimeVue 5** (changed from 4 on 2026-11-11, because 5 is the current release), themed from the Aura preset with Reliquary color tokens. Build custom components only where PrimeVue has nothing suitable (for example the bottom tab bar and the pin editor). Reason: library components are better tested and handle accessibility, keyboard and edge cases. PrimeVue's own built-in text (for example "No results") is translated through its locale option, in sync with `vue-i18n`.
 - **Pagination: `pagy`.** Filtering uses explicit scopes, not Ransack.
 - **Theme:** dark by default; light also available.
 - **i18n:** from day one, with English and Spanish to start (see the "Internationalization" section).
 - **Icons:** Lucide (`lucide-vue-next`).
+- **PostgreSQL 18** (2026-11-11), instead of 14: Homebrew's pgvector only builds for 17 and 18, and 14 reaches end of life. It runs on port 5433 so the Postgres 14 used by other projects keeps working.
+- **100% backend line coverage** (2026-11-11), enforced by SimpleCov locally and in CI.
 - **Tabs:** Collection · Paints · Workbench · Assistant · More. The names are provisional: "Collection" may be renamed (the user sees paints as part of the collection too). Revisit once more modules exist.
 
 ## Approved dependencies for this module
 Approved, so no need to ask again. Anything else still needs asking (PLAN.md section 12).
-- **Backend gems:** `rspec-rails`, `factory_bot_rails`, `webmock`, `neighbor`, `ruby_llm`, `pagy`
-- **Frontend packages:** `primevue` plus its theme package (Aura preset), `vue-i18n`, `lucide-vue-next`, `vite-plugin-pwa`
-- **System:** `pgvector` and `vips` (Homebrew)
+- **Backend gems:** `rspec-rails`, `factory_bot_rails`, `webmock`, `simplecov`, `neighbor`, `ruby_llm`, `pagy`
+- **Frontend packages:** `primevue` 5 plus its theme package (`@primeuix/themes`, Aura preset), `vue-i18n`, `lucide-vue-next`, `vite-plugin-pwa`
+- **System:** `postgresql@18`, `pgvector` and `vips` (Homebrew)
 
 ## Open questions
 None. All resolved on 2026-11-07.
@@ -92,7 +94,8 @@ None. All resolved on 2026-11-07.
 - [ ] `bin/dev` starts everything. Opening `http://localhost:5173` shows the login screen.
 - [ ] I can log in with a user created by the rake task, see the app shell with an empty Collection page, and log out.
 - [ ] A request spec proves account A cannot read account B's data.
-- [ ] The PWA manifest is valid (Lighthouse "installable" check passes in dev).
+- [ ] The PWA manifest is valid (Chrome DevTools › Application › Manifest shows no installability errors; Lighthouse no longer has this check).
+- [ ] Backend line coverage is 100%, and the suite fails below it.
 - [ ] CI is green on both jobs.
 - [ ] The root README explains setup and the common commands.
 

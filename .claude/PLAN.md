@@ -15,7 +15,7 @@ This document is the spec for the implementation. Build it phase by phase (see "
 - Reusable paint recipes attached to a photo of a miniature, with numbered pins on regions.
 - Paint inventory and shopping list (owned / wishlist / bought), to avoid buying duplicate paints. Replaces an earlier iOS app that was abandoned.
 - Conversational AI that (a) adds boxes to the inventory, (b) searches the collection in natural language, (c) answers painting questions.
-- Installable PWA usable on a phone, including in a store with poor signal.
+- Installable PWA usable on a phone. (Offline use in a store with poor signal is postponed, see [99-later](modules/99-later.md).)
 
 **Non-goals (for now)**
 - 3D viewer / VR room.
@@ -31,7 +31,7 @@ This document is the spec for the implementation. Build it phase by phase (see "
 1. **The AI proposes, plain code writes.** LLM output is never written to the database directly. The model parses text and calls tools. Tools validate input, and anything that creates or changes data goes through a confirmation step shown to the user.
 2. **Counts and lookups are SQL, not model judgment.** "How many models are pending?" is a tool call that runs a query. The model only words the answer.
 3. **Capture fast, enrich later.** Creating a record needs minimal data. Completeness is computed, not stored.
-4. **Generic core, domain modules.** The core has no hard-coded 40K values. Factions and games are user-managed tables, never enums or fixed lists in code. Domain-specific fields live in a JSONB `attributes` column, and painting features live in their own namespaced module.
+4. **Generic core, domain modules.** The core has no hard-coded 40K values. Factions and games are user-managed tables, never enums or fixed lists in code. Domain-specific fields live in a JSONB `properties` column (not `attributes`, which Active Record reserves), and painting features live in their own namespaced module.
 5. **Account scoping everywhere.** Every table has `account_id`. Every query goes through the current account.
 6. **Safe by default.** No destructive operation runs by default. Deletes are soft (`discarded_at`) unless stated otherwise. Migrations must be reversible. Seed and fixture data is synthetic.
 
@@ -65,17 +65,17 @@ The repository is **private**, under a personal GitHub account. Do not publish i
 
 **Backend** (`backend/`)
 - Rails 8, API mode, Ruby (latest stable)
-- PostgreSQL with `pgvector` (`neighbor` gem) and JSONB
+- PostgreSQL 18 with `pgvector` (`neighbor` gem) and JSONB. In development it runs on port 5433, next to an older Postgres used by other projects (see 00-foundation)
 - Solid Queue for background jobs (no Redis)
 - Rails 8 authentication generator (cookie session)
 - Active Storage + libvips for photos (local disk now; keep config swappable to S3-compatible)
 - `ruby_llm` gem for LLM access (Ollama locally; interface must allow swapping in a cloud model)
-- RSpec (or Minitest if the repo already prefers it), FactoryBot, WebMock
+- RSpec, FactoryBot, WebMock, SimpleCov (100% line coverage, enforced)
 
 **Frontend** (`frontend/`)
 - Vue 3 (Composition API, `<script setup>`), Vite, TypeScript
 - Pinia, Vue Router
-- `vite-plugin-pwa` (manifest + service worker; cache the shopping list and recent data for offline reading)
+- `vite-plugin-pwa` (manifest + service worker for the app shell; offline data is postponed, see module 99)
 - Vitest + Vue Test Utils; Playwright for 2-3 end-to-end flows
 
 **Integration**
@@ -96,8 +96,8 @@ All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means
 |---|---|---|
 | `accounts` | Tenant | `name` |
 | `users` | Login | `account_id`, `email`, auth fields |
-| `catalog_items` | What exists, unit level (a "model" in the miniature sense, e.g. "Logan Grimnar") | `name`, `kind`, `attributes` (jsonb), `status` (`stub`/`reviewed`), `created_via` (`wizard`/`manual`/`import`), `reviewed_at`, `embedding` (vector) |
-| `products` | A sellable box | `name`, `sku` (nullable), `source_url` (nullable), `attributes` (jsonb), `last_verified_at` |
+| `catalog_items` | What exists, unit level (a "model" in the miniature sense, e.g. "Logan Grimnar") | `name`, `kind`, `properties` (jsonb), `status` (`stub`/`reviewed`), `created_via` (`wizard`/`manual`/`import`), `reviewed_at`, `embedding` (vector) |
+| `products` | A sellable box | `name`, `sku` (nullable), `source_url` (nullable), `properties` (jsonb), `last_verified_at` |
 | `product_contents` | Box contents | `product_id`, `catalog_item_id`, `quantity` |
 | `owned_items` | What I own (one row per acquisition) | `catalog_item_id`, `product_id` (nullable, origin), `quantity`, `acquired_at`, `notes` |
 | `photos` + `photo_links` | Images as a standalone entity (Active Storage attachment), linkable to many records. See [01-collection.md](modules/01-collection.md), "Photos" | `photos`: `caption`, `taken_at`, `stage`; `photo_links`: `photo_id`, polymorphic `subject` |
@@ -114,7 +114,7 @@ All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `paints` | Paint catalog | `brand`, `name`, `range`, `hex` (nullable), `attributes` |
+| `paints` | Paint catalog | `brand`, `name`, `range`, `hex` (nullable), `properties` |
 | `paint_stock` | My paints and shopping list (see [02-paint-vault.md](modules/02-paint-vault.md); `bought` dropped, brands/ranges/types are tables) | `paint_id`, `state` (`owned` / `wishlist`), `quantity`, `notes` |
 | `recipes` | Reusable set of paints | `name`, `notes` |
 | `recipe_steps` | Ordered steps in a recipe (superseded, see [03-workbench.md](modules/03-workbench.md)) | `recipe_id`, `position`, `description` (free text); paints and mixes in `recipe_step_paints` |
@@ -280,6 +280,7 @@ Each phase ends with passing tests on both sides and a short note in the README 
 ## 10. Testing strategy
 
 **Backend**
+- **100% line coverage from day one** (SimpleCov). The suite fails below 100%, locally and in CI. Exclusions need a one-line reason in `.simplecov`.
 - Model specs for invariants (quantity sums, completeness, account scoping).
 - Request specs for every endpoint, including cross-account access attempts.
 - Tool specs: each AI tool tested with fixed inputs. Write tools must be proven to create only a `Proposal` and not touch domain tables until approval.
@@ -287,7 +288,7 @@ Each phase ends with passing tests on both sides and a short note in the README 
 
 **Frontend**
 - Vitest for stores and components (pin editor, split dialog, confirmation card).
-- Playwright E2E for: login, add a box by hand, wizard flow with a mocked AI stream, shopping list offline.
+- Playwright E2E for: login, add a box by hand, wizard flow with a mocked AI stream. (Shopping list offline is postponed with offline mode.)
 
 **General**
 - Seeds and fixtures use synthetic names and no real personal data.
@@ -306,6 +307,7 @@ Each phase ends with passing tests on both sides and a short note in the README 
 ## 12. Working agreements for the implementation
 
 - Work module by module (see `modules/README.md`), committing directly on `main` (no feature branches for now; a `develop` branch may come later, once there is a production install). Summarize what was done and what is left at the end of each module, in the module doc's "Implementation notes".
+- **One module at a time.** Finish a module, then stop for the user's review before starting the next one, so questions and changes can come up along the way.
 - Write tests with the code, not after.
 - Keep migrations reversible, and never run destructive commands (drops, truncates, force pushes, mass deletes) without explicit confirmation from me.
 - Ask before adding a dependency not listed here.

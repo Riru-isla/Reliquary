@@ -19,7 +19,7 @@ The earlier SwiftUI/SwiftData app this module replaces (the folder is named `Pri
 ## User stories
 - At home, I search a paint by name or code and instantly see whether I own it (and how many) or have it on my wishlist.
 - At the store, I pick up a paint, search it, and avoid buying a duplicate.
-- At the store with no signal, I open the wishlist (opened at least once while online) and tick off what I buy.
+- ~~At the store with no signal, I open the wishlist and tick off what I buy.~~ Postponed (2026-11-11), see decision 7.
 - At home, I add paints I saw in a tutorial to my wishlist.
 - I import my existing PaintVault CSV files, or a whole brand catalog with quantity 0.
 - A brand, range or type that doesn't exist yet is simply created, never lumped into "Other".
@@ -31,7 +31,7 @@ The earlier SwiftUI/SwiftData app this module replaces (the folder is named `Pri
 4. **Search-first Paints screen** (the anti-duplicate feature from the iOS app): search by name or code; every result shows owned (with quantity) and wishlisted badges; tap buttons add to owned or wishlist. **No swipe gestures.**
 5. **Duplicate warning:** adding a paint to the wishlist when it is already owned shows "You already own 2".
 6. **Color hex: optional, never fetched.** Exact color values aren't reliable (brand charts and photos both distort them), so `hex` is an optional field, typed by hand or included in the CSV, used only as an approximate visual hint. Where a paint has no hex, Workbench shows the paint name without a swatch. No automatic color sourcing.
-7. **Offline wishlist, cache-on-visit:** the wishlist is stored on the phone only after it has been opened while online (no background downloading). With no signal, the cached list is shown, and "Bought it" taps are queued on the device and sent when the connection returns. A small indicator shows pending, unsynced changes.
+7. **Postponed on 2026-11-11 (moved to module 99): offline wishlist.** The original idea, kept for later: **cache-on-visit:** the wishlist is stored on the phone only after it has been opened while online (no background downloading). With no signal, the cached list is shown, and "Bought it" taps are queued on the device and sent when the connection returns. A small indicator shows pending, unsynced changes.
 8. **CSV import is compatible with the iOS app's files:** columns `brand, range, type, manufacturerCode, name, barcode, collectionQuantity`, plus an optional `hex`. Header names are case-insensitive; `,` or `;` delimiter detected; UTF-8 BOM stripped. Each row upserts the paint (by identity) and creates missing brands, ranges and types. `collectionQuantity` > 0 sets the owned quantity to exactly that number; 0 or empty adds the paint to the catalog only.
 9. **Import happens in the app** (upload a file), with a result report: paints created, updated, owned quantities set, and per-row errors. A sample CSV can be downloaded. (This replaces PLAN.md's rake task.)
 10. **No reset features** (the iOS app's were only for testing imports).
@@ -47,31 +47,31 @@ All tables have `account_id` and timestamps. Namespaced `Painting::` in code.
 | `paint_types` | `name`, `discarded_at` | Unique name per account |
 | `paints` | `paint_brand_id`, `paint_range_id`, `paint_type_id` (nullable), `manufacturer_code` (nullable), `name`, `barcode` (nullable), `hex` (nullable), `discarded_at` | Unique identity, see decision 2 |
 | `paint_stock` | `paint_id`, `state` (`owned`/`wishlist`), `quantity`, `notes` | Unique (`paint_id`, `state`). Removing a paint from the wishlist deletes its row; owned quantity can go to 0 |
-| `paint_imports` | `filename`, `rows_total`, `paints_created`, `paints_updated`, `owned_set`, `errors` (jsonb), `created_at` | Import history and report |
+| `paint_imports` | `filename`, `rows_total`, `paints_created`, `paints_updated`, `owned_set`, `row_errors` (jsonb), `created_at` | Import history and report (`errors` is reserved by Active Record) |
 
 ## API
 REST under `/api/v1` for `paint_brands`, `paint_ranges`, `paint_types`, `paints`, `paint_stock`, plus:
 - `GET /paints?q=&brand_id=&range_id=&type_id=&state=`: `q` matches name and manufacturer code; every result includes its owned quantity and wishlist flag.
-- `POST /paint_stock/:id/bought`: wishlist → owned (+1), atomic. Idempotent for offline replays (each queued action carries a client-generated id).
+- `POST /paint_stock/:id/bought`: wishlist → owned (+1), atomic.
 - `POST /paint_imports` (multipart CSV upload) → the import report. `GET /paint_imports/sample.csv`.
 
 ## Screens
 1. **Paints (search first):** search box on top; results show name, brand › range, type, code, owned quantity and wishlist badge, with buttons "+ Owned" and "♥ Wishlist". Filters: brand, range, type, state.
 2. **Paint detail:** all fields, stock (owned quantity, wishlist), notes, edit. Later: "used in recipes" (from module 03).
-3. **Wishlist ("store mode"):** grouped by brand › range, big tap targets, a large "Bought it" button per paint, offline as in decision 7, with the pending-sync indicator.
+3. **Wishlist ("store mode"):** grouped by brand › range, big tap targets, a large "Bought it" button per paint. Online only for now (decision 7).
 4. **Add/edit paint:** brand, range and type pickers with inline "create new"; code, name, barcode, optional hex.
 5. **Import:** file upload, sample download, and the result report.
 
 ## Business rules
 - Paint identity is unique (decision 2); importing the same row twice updates, never duplicates.
-- "Bought it" is atomic: the wishlist row goes, owned quantity goes up by 1. A replayed offline action is applied once.
+- "Bought it" is atomic: the wishlist row goes, owned quantity goes up by 1.
 - Adding to the wishlist a paint that is owned shows the duplicate warning (it is still allowed).
 - A range must belong to the paint's brand.
 - Brands, ranges and types still in use cannot be removed (soft delete only).
 
 ## Out of scope
 - Recipes and "missing paints for a scheme": module 03.
-- Supplies other than paints, paint equivalents across brands, barcode scanning, "running low" tracking, automatic color sourcing: module 99.
+- Offline wishlist (decision 7), supplies other than paints, paint equivalents across brands, barcode scanning, "running low" tracking, automatic color sourcing: module 99.
 - Seeding real paint catalogs (the user imports their own files).
 
 ## Open questions
@@ -80,9 +80,8 @@ None. All resolved on 2026-11-11.
 ## Done when
 - [ ] Importing an existing PaintVault CSV (`;`-delimited) creates the paints, the missing brands/ranges/types, and the owned quantities; the report shows the counts.
 - [ ] Searching by name or code shows owned/wishlist status for each result; adding an owned paint to the wishlist shows the duplicate warning.
-- [ ] With the PWA installed, after opening the wishlist once online, I can open it with no signal, tap "Bought it", and the change syncs when the connection returns.
 - [ ] Request specs for every endpoint (including cross-account attempts) and for import edge cases (delimiter, BOM, missing columns, duplicate rows).
-- [ ] Playwright: wishlist offline with a queued "Bought it".
+- [ ] Playwright: search a paint, add it to the wishlist, tap "Bought it", and see it owned.
 
 ## Implementation notes
 _To be filled in._

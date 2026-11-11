@@ -40,7 +40,10 @@ The database of my miniatures: which models exist, which boxes I have and what t
 7. **Everything starts empty.** No seeded games or factions, and nothing specific to one game or publisher. Lists are built as I go.
 8. **Easy creation in the frontend:** creating a subfaction happens in one form: pick (or create inline) the game and faction, type the subfaction name, done. No hopping between three screens. A management screen under More allows renaming and editing aliases.
 9. **Owned view: one row per model** with the total quantity. The model detail shows the individual purchases and the boxes that contain the model.
-10. **Removing owned miniatures** (sold, lost, given away): only through a soft delete of a purchase record, from the collection screens, with an **optional reason**. Every removal writes a row to an audit table.
+10. **Removing owned miniatures** (sold, lost, given away): from the collection screens, with an **optional reason**. Every removal writes a row to an audit table. *(2026-11-11: part of a purchase can be removed, see decision 12.)*
+
+**2026-11-11**
+12. **Partial removal:** removing some miniatures from a purchase (sold 3 of the 10 from one box) lowers that purchase's quantity. Removing all of them soft-deletes the purchase. Both write an `audit_events` row with the quantity removed and the optional reason. Quantities are never edited directly; a change always goes through a removal.
 11. **One game per model.** Reliquary is a painting companion with no game rules, so the game only organizes and filters. Models usable in several games (Kill Team, Horus Heresy) go under one game, plus a tag (for example `kill-team`). Moving to several games per model later would be a contained migration (join table + backfill).
 
 ## Data model
@@ -51,10 +54,10 @@ Supersedes PLAN.md section 5 where they differ. All tables have `account_id` and
 | `games` | `name`, `aliases` (string array), `discarded_at` | Unique name per account |
 | `factions` | `game_id`, `name`, `aliases`, `discarded_at` | Unique name per game |
 | `subfactions` | `faction_id`, `name`, `aliases`, `discarded_at` | Unique name per faction |
-| `catalog_items` | `name`, `kind`, `game_id` (nullable while a stub), `faction_id` (nullable), `subfaction_id` (nullable), `attributes` (jsonb), `status` (`stub`/`reviewed`), `created_via`, `reviewed_at`, `discarded_at` | `embedding` comes in module 05 |
-| `products` | `name`, `sku`, `source_url`, `attributes`, `last_verified_at`, `discarded_at` | as PLAN.md |
+| `catalog_items` | `name`, `kind`, `game_id` (nullable while a stub), `faction_id` (nullable), `subfaction_id` (nullable), `properties` (jsonb), `status` (`stub`/`reviewed`), `created_via`, `reviewed_at`, `discarded_at` | `embedding` comes in module 05 |
+| `products` | `name`, `sku`, `source_url`, `properties` (jsonb), `last_verified_at`, `discarded_at` | as PLAN.md (`attributes` is reserved by Active Record, hence `properties`) |
 | `product_contents` | `product_id`, `catalog_item_id`, `quantity` | as PLAN.md |
-| `owned_items` | `catalog_item_id`, `product_id` (nullable), `quantity`, `acquired_at`, `notes`, `discarded_at` | **One row per purchase.** No status. Total owned = sum of non-discarded rows. |
+| `owned_items` | `catalog_item_id`, `product_id` (nullable), `quantity`, `acquired_at`, `notes`, `discarded_at` | **One row per purchase.** No status. Total owned = sum of non-discarded rows. Quantity only goes down through a removal (decision 12). |
 | `audit_events` | polymorphic `subject`, `action` (for example `removed`), `reason` (nullable), `data` (jsonb snapshot), `created_at` | Generic audit log, reusable by other modules |
 | `photos`, `photo_links` | | see "Photos" |
 | `tags`, `taggings` | `tags.name` (unique per account); polymorphic `taggings.taggable` | One shared tag list for the whole app |
@@ -78,14 +81,14 @@ REST under `/api/v1` for `games`, `factions`, `subfactions`, `catalog_items`, `p
 - `GET /catalog_items?game_id=&faction_id=&subfaction_id=&kind=&tag=&q=`
 - `GET /catalog_items/pending`: stubs with their `missing_fields` (the queue UI is in module 04).
 - `GET /owned_summary`: one row per model with total quantity, name, game, faction, subfaction and thumbnail.
-- `DELETE /owned_items/:id` with optional `{ reason }`: soft delete plus an `audit_events` row.
+- `POST /owned_items/:id/remove` with `{ quantity, reason }` (reason optional): lowers the purchase's quantity, or soft-deletes it when the whole quantity is removed, plus an `audit_events` row. `quantity` must be between 1 and the current quantity.
 - `POST /subfactions` accepts an existing `faction_id`, or a nested new faction (and new game) in the same request, for the one-form creation flow.
 
 ## Screens
 1. **Owned:** one row/card per model with its total quantity. Filters: game, faction, subfaction, kind, tags. Search by name. Grid/list toggle.
 2. **Boxes:** list of products; detail shows the contents and an "I bought this" (acquire) action.
 3. **Models:** every model, including stubs (with a "stub" badge and a missing-fields hint).
-4. **Model detail:** photos, kind, "Game › Faction › Subfaction", tags, owned total with its purchases (each removable with a reason), and the boxes that contain it.
+4. **Model detail:** photos, kind, "Game › Faction › Subfaction", tags, owned total with its purchases (remove some or all of a purchase, with a reason), and the boxes that contain it.
 5. **Add/edit box:** contents rows with a model autocomplete. Typing a new name creates a stub inline.
 6. **Add/edit model:** name, kind, game, faction and subfaction pickers (each filtered by the level above, with inline "create new"), photos, tags.
 7. **Games & factions management** (under More): one form to create a subfaction with its game and faction picked or created inline; rename; edit aliases.
@@ -97,7 +100,7 @@ REST under `/api/v1` for `games`, `factions`, `subfactions`, `catalog_items`, `p
 - A model's subfaction must belong to its faction.
 - A model's faction must belong to the model's game.
 - Removing a game, faction or subfaction that is still in use is blocked. Removal is a soft delete.
-- Removing owned miniatures always writes an `audit_events` row (reason optional).
+- Removing owned miniatures always writes an `audit_events` row (quantity removed, reason optional). A removal can't exceed the purchase's quantity.
 - Soft delete everywhere.
 
 ## Out of scope
@@ -113,7 +116,7 @@ None. All resolved on 2026-11-10.
 - [ ] I can add a box with two different models, acquire it, and see both owned totals go up.
 - [ ] I can create a game, faction and subfaction in one form, assign them to a model, and filter by each level.
 - [ ] A faction from another game cannot be assigned to a model (validation error).
-- [ ] Removing a purchase asks for an optional reason, lowers the total, and writes an audit row.
+- [ ] Removing some or all of a purchase asks for a quantity and an optional reason, lowers the total, and writes an audit row.
 - [ ] Photo upload works from a phone.
 - [ ] Model specs for the snapshot rule, the faction/game rules and completeness. Request specs for every endpoint, including cross-account attempts.
 - [ ] Playwright: "add a box by hand".

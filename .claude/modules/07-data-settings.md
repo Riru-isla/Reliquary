@@ -7,7 +7,7 @@
 Configure the app and keep my data safe: collection types and statuses, AI provider settings, and export/backup so the collection survives if the Mac dies.
 
 ## Scope
-- **Painting-status config:** the statuses used by Workbench projects (default `built, primed, wip, done`). Module 03 seeds the default; this module adds the editing UI.
+- **Painting-status config:** the statuses used by Workbench projects (default `in_box, assembled, primed, wip, done`). Module 03 seeds the default; this module adds the editing UI.
 - **Kinds list** (`character, infantry…`, module 01): editing UI.
 - **AI settings:** model and provider selection, plus a connection test (used by module 04).
 - **Export:** the whole account as JSON (or CSV per table) plus the photos, as a downloadable zip.

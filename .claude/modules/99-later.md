@@ -9,6 +9,7 @@ Ideas that are deliberately **not** scheduled. Move an idea into a numbered modu
 - **Non-goals for now:** 3D viewer / VR room, a web-scraping agent, rules/points/game-balance data.
 
 ## New ideas
+- **Offline wishlist** (from module 02, postponed 2026-11-11; may be dropped): cache the wishlist on the phone when opened online, queue "Bought it" taps with no signal (idempotent replays via client ids), and sync when the connection returns. Needs HTTPS on the phone first (PLAN.md open decision 1).
 - Paint equivalents across brands (from module 02).
 - Hobby supplies beyond paints: brushes, glue, primers, basing materials, tools (from module 02).
 - Paint barcode scanning, "running low" tracking, and color (hex) sourcing (from module 02).

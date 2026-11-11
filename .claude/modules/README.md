@@ -7,10 +7,10 @@ This folder splits the app into **modules**. Each one is built, tested and revie
 
 | # | Module | Doc | Status | Depends on |
 |---|---|---|---|---|
-| 00 | Foundation | [00-foundation.md](00-foundation.md) | **ready** | — |
+| 00 | Foundation | [00-foundation.md](00-foundation.md) | **building** | — |
 | 01 | Collection | [01-collection.md](01-collection.md) | **ready** | 00 |
 | 02 | Paint Vault | [02-paint-vault.md](02-paint-vault.md) | **ready** | 00 |
-| 03 | Workbench | [03-workbench.md](03-workbench.md) | **ready** | 01, 02 |
+| 03 | Workbench | [03-workbench.md](03-workbench.md) | **ready** (two points to discuss first, see the doc) | 01, 02 |
 | 04 | Assistant | [04-assistant.md](04-assistant.md) | outline | 01 (02, 03 for some tools) |
 | 05 | Discovery | [05-discovery.md](05-discovery.md) | outline | 01, 04 |
 | 06 | Home | [06-home.md](06-home.md) | outline | grows with every module |
@@ -20,6 +20,7 @@ This folder splits the app into **modules**. Each one is built, tested and revie
 New modules start from [_TEMPLATE.md](_TEMPLATE.md).
 
 **Build order:** 00 → 01 → 02 → 03 → 04 → 05. Modules 06 and 07 grow alongside the others.
+**One module at a time:** finish a module, then stop for the user's review before starting the next.
 This swaps PLAN.md's original phases 3 and 4: Workbench now comes before the Assistant. Workbench needs no AI, and one of the Assistant's tools (`missing_paints`) needs Workbench's data.
 
 ## Status lifecycle
