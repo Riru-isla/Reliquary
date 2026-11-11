@@ -18,11 +18,20 @@ default: &default
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # Reliquary uses PostgreSQL 18 on port 5433 in development, next to an older
+  # Postgres on 5432 that other projects use. CI sets DATABASE_PORT=5432.
+  host: <%= ENV.fetch("DATABASE_HOST") { "localhost" } %>
+  port: <%= ENV.fetch("DATABASE_PORT") { 5433 } %>
 
 
 development:
-  <<: *default
-  database: reliquary_development
+  primary:
+    <<: *default
+    database: reliquary_development
+  queue:
+    <<: *default
+    database: reliquary_development_queue
+    migrations_paths: db/queue_migrate
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.

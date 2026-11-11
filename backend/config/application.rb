@@ -40,5 +40,10 @@ module Reliquary
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Login uses a signed, HttpOnly, SameSite=Lax cookie (see Authentication),
+    # so the cookie middleware goes back in. The Rack session store is not
+    # needed: the session lives in the `sessions` table.
+    config.middleware.use ActionDispatch::Cookies
   end
 end

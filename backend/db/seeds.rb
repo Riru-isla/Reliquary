@@ -1,9 +1,9 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# Synthetic demo data only. Real users are created with `bin/rails reliquary:create_user`.
+if Rails.env.development?
+  account = Account.find_or_create_by!(name: "Demo collection")
+  User.find_or_create_by!(email_address: "demo@example.com") do |user|
+    user.account = account
+    user.password = "reliquary-demo"
+  end
+  puts "Demo login: demo@example.com / reliquary-demo"
+end
