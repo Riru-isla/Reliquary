@@ -169,7 +169,7 @@ This is the screen open on the desk while painting. Its UX makes or breaks the a
 │  [📷 Photo] [✎ Note] [◐ Status] │ ← quick-action bar, always visible
 └─────────────────────────────────┘
 ```
-- **Parts tree** from the scheme. Each part shows its recipe name and color swatches; tapping expands the steps.
+- **Parts tree** from the scheme. Each part shows its recipe name and color swatches; tapping expands the steps. Swatches appear only for paints that have an optional `hex` (module 02, decision 6); otherwise the paint name is shown alone.
 - **Quick-action bar** (always at the bottom): Photo, Note (quick capture), Status. "Edit scheme" is in the ⋯ menu, because it isn't needed every minute.
 - **Miniature strip:** the individual miniatures with their status; tap to select one or several, then change status in bulk.
 

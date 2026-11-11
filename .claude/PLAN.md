@@ -115,7 +115,7 @@ All tables include `account_id`, `created_at`, `updated_at`. "Discardable" means
 | Table | Purpose | Key columns |
 |---|---|---|
 | `paints` | Paint catalog | `brand`, `name`, `range`, `hex` (nullable), `attributes` |
-| `paint_stock` | My paints and shopping list | `paint_id`, `state` (`owned` / `wishlist` / `bought`), `quantity`, `notes` |
+| `paint_stock` | My paints and shopping list (see [02-paint-vault.md](modules/02-paint-vault.md); `bought` dropped, brands/ranges/types are tables) | `paint_id`, `state` (`owned` / `wishlist`), `quantity`, `notes` |
 | `recipes` | Reusable set of paints | `name`, `notes` |
 | `recipe_steps` | Ordered steps in a recipe (superseded, see [03-workbench.md](modules/03-workbench.md)) | `recipe_id`, `position`, `description` (free text); paints and mixes in `recipe_step_paints` |
 | `schemes` | A painting scheme for a catalog item or owned item | `catalog_item_id`, `name`, `photo_id` |

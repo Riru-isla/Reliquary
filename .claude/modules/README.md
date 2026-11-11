@@ -9,7 +9,7 @@ This folder splits the app into **modules**. Each one is built, tested and revie
 |---|---|---|---|---|
 | 00 | Foundation | [00-foundation.md](00-foundation.md) | **ready** | — |
 | 01 | Collection | [01-collection.md](01-collection.md) | **ready** | 00 |
-| 02 | Paint Vault | [02-paint-vault.md](02-paint-vault.md) | outline | 00 |
+| 02 | Paint Vault | [02-paint-vault.md](02-paint-vault.md) | **ready** | 00 |
 | 03 | Workbench | [03-workbench.md](03-workbench.md) | **ready** | 01, 02 |
 | 04 | Assistant | [04-assistant.md](04-assistant.md) | outline | 01 (02, 03 for some tools) |
 | 05 | Discovery | [05-discovery.md](05-discovery.md) | outline | 01, 04 |
