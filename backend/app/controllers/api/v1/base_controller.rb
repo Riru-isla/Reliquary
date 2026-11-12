@@ -13,6 +13,20 @@ module Api
       def route_not_found
         render_error(:not_found, status: :not_found)
       end
+
+      private
+        def render_data(record, serializer, status: :ok)
+          render json: { data: serializer.call(record) }, status: status
+        end
+
+        # Soft delete; records still in use answer 422 `in_use`.
+        def discard_record(record)
+          if record.discard
+            head :no_content
+          else
+            render_error(:in_use, status: :unprocessable_content, details: record.errors.details)
+          end
+        end
     end
   end
 end

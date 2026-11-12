@@ -4,6 +4,21 @@ Rails.application.routes.draw do
       resource :session, only: %i[create destroy]
       resource :me, only: :show, controller: "me"
 
+      # 01 Collection
+      resources :games, :factions, :subfactions, except: %i[new edit]
+      resources :tags, only: %i[index create update destroy]
+      resources :catalog_items, except: %i[new edit] do
+        get :pending, on: :collection
+      end
+      resources :products, except: %i[new edit] do
+        post :acquire, on: :member
+      end
+      resources :product_contents, only: %i[create update destroy]
+      resources :owned_items, only: %i[index show create update] do
+        post :remove, on: :member
+      end
+      get "owned_summary", to: "owned_summary#index"
+
       # Unknown API paths get the standard JSON error instead of an HTML page.
       match "*unmatched", to: "base#route_not_found", via: :all
     end

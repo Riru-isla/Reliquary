@@ -1,6 +1,6 @@
 # 01 · Collection
 
-**Status:** ready
+**Status:** building
 **Depends on:** 00
 
 ## Purpose

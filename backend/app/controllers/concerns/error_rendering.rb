@@ -9,7 +9,7 @@ module ErrorRendering
       render_error(:not_found, status: :not_found)
     end
 
-    rescue_from ActiveRecord::RecordInvalid do |error|
+    rescue_from ActiveRecord::RecordInvalid, ActiveRecord::RecordNotDestroyed do |error|
       render_validation_errors(error.record)
     end
 

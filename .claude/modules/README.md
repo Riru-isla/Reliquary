@@ -8,7 +8,7 @@ This folder splits the app into **modules**. Each one is built, tested and revie
 | # | Module | Doc | Status | Depends on |
 |---|---|---|---|---|
 | 00 | Foundation | [00-foundation.md](00-foundation.md) | **building** (CI pending first push) | — |
-| 01 | Collection | [01-collection.md](01-collection.md) | **ready** | 00 |
+| 01 | Collection | [01-collection.md](01-collection.md) | **building** | 00 |
 | 02 | Paint Vault | [02-paint-vault.md](02-paint-vault.md) | **ready** | 00 |
 | 03 | Workbench | [03-workbench.md](03-workbench.md) | **ready** (two points to discuss first, see the doc) | 01, 02 |
 | 04 | Assistant | [04-assistant.md](04-assistant.md) | outline | 01 (02, 03 for some tools) |
