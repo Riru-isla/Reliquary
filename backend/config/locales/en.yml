@@ -8,3 +8,7 @@ en:
       wrong_game: "belongs to a different game"
       wrong_faction: "belongs to a different faction"
       wrong_brand: "belongs to a different brand"
+      wrong_scheme: "belongs to a different scheme"
+      cycle: "would put the part inside itself"
+      not_on_parent: "is not a photo of the parent part"
+      wrong_model: "is for a different model"

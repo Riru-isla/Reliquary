@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -109,6 +109,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
     t.index ["account_id"], name: "index_games_on_account_id"
   end
 
+  create_table "miniature_status_changes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "project_miniature_id", null: false
+    t.string "from_status"
+    t.string "to_status", null: false
+    t.datetime "changed_at", null: false
+    t.index ["account_id"], name: "index_miniature_status_changes_on_account_id"
+    t.index ["project_miniature_id"], name: "index_miniature_status_changes_on_project_miniature_id"
+  end
+
   create_table "owned_items", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "catalog_item_id", null: false
@@ -185,6 +195,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
     t.index ["account_id"], name: "index_paint_types_on_account_id"
   end
 
+  create_table "painting_projects", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", null: false
+    t.text "notes"
+    t.string "status", default: "planned", null: false
+    t.date "started_at"
+    t.date "finished_at"
+    t.bigint "cover_photo_id"
+    t.datetime "last_activity_at", null: false
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "last_activity_at"], name: "index_painting_projects_on_account_id_and_last_activity_at"
+    t.index ["account_id"], name: "index_painting_projects_on_account_id"
+    t.index ["cover_photo_id"], name: "index_painting_projects_on_cover_photo_id"
+    t.check_constraint "status::text = ANY (ARRAY['planned'::character varying, 'started'::character varying, 'done'::character varying]::text[])", name: "painting_projects_status"
+  end
+
   create_table "paints", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "paint_brand_id", null: false
@@ -206,6 +234,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
     t.index ["paint_range_id"], name: "index_paints_on_paint_range_id"
     t.index ["paint_type_id"], name: "index_paints_on_paint_type_id"
     t.check_constraint "hex IS NULL OR hex::text ~ '^#[0-9A-F]{6}$'::text", name: "paints_hex_format"
+  end
+
+  create_table "part_pins", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "photo_id", null: false
+    t.bigint "scheme_part_id", null: false
+    t.decimal "x", precision: 6, scale: 5, null: false
+    t.decimal "y", precision: 6, scale: 5, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_part_pins_on_account_id"
+    t.index ["photo_id", "scheme_part_id"], name: "index_part_pins_on_photo_id_and_scheme_part_id", unique: true
+    t.index ["photo_id"], name: "index_part_pins_on_photo_id"
+    t.index ["scheme_part_id"], name: "index_part_pins_on_scheme_part_id"
+    t.check_constraint "x >= 0::numeric AND x <= 1::numeric AND y >= 0::numeric AND y <= 1::numeric", name: "part_pins_normalized"
   end
 
   create_table "photo_links", force: :cascade do |t|
@@ -259,6 +302,119 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_products_on_account_id"
     t.index ["name"], name: "index_products_on_name_trgm", opclass: :gin_trgm_ops, using: :gin
+  end
+
+  create_table "project_items", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "painting_project_id", null: false
+    t.bigint "catalog_item_id", null: false
+    t.integer "quantity", default: 1, null: false
+    t.bigint "scheme_id"
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_project_items_on_account_id"
+    t.index ["catalog_item_id"], name: "index_project_items_on_catalog_item_id"
+    t.index ["painting_project_id"], name: "index_project_items_on_painting_project_id"
+    t.index ["scheme_id"], name: "index_project_items_on_scheme_id"
+    t.check_constraint "quantity > 0", name: "project_items_quantity_positive"
+  end
+
+  create_table "project_miniatures", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "project_item_id", null: false
+    t.string "name", null: false
+    t.string "status", default: "in_box", null: false
+    t.bigint "scheme_id"
+    t.datetime "finished_at"
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_project_miniatures_on_account_id"
+    t.index ["project_item_id"], name: "index_project_miniatures_on_project_item_id"
+    t.index ["scheme_id"], name: "index_project_miniatures_on_scheme_id"
+    t.check_constraint "status::text = ANY (ARRAY['in_box'::character varying, 'assembled'::character varying, 'primed'::character varying, 'wip'::character varying, 'done'::character varying]::text[])", name: "project_miniatures_status"
+  end
+
+  create_table "recipe_step_paints", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "recipe_step_id", null: false
+    t.bigint "paint_id", null: false
+    t.decimal "amount", precision: 8, scale: 2
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_recipe_step_paints_on_account_id"
+    t.index ["paint_id"], name: "index_recipe_step_paints_on_paint_id"
+    t.index ["recipe_step_id"], name: "index_recipe_step_paints_on_recipe_step_id"
+    t.check_constraint "amount IS NULL OR amount > 0::numeric", name: "recipe_step_paints_amount_positive"
+  end
+
+  create_table "recipe_steps", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "recipe_id", null: false
+    t.integer "position", default: 0, null: false
+    t.string "description"
+    t.string "mix_unit"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_recipe_steps_on_account_id"
+    t.index ["recipe_id"], name: "index_recipe_steps_on_recipe_id"
+    t.check_constraint "mix_unit IS NULL OR (mix_unit::text = ANY (ARRAY['drops'::character varying, 'parts'::character varying, 'percent'::character varying]::text[]))", name: "recipe_steps_mix_unit"
+  end
+
+  create_table "recipes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", null: false
+    t.text "notes"
+    t.bigint "family_id"
+    t.bigint "derived_from_id"
+    t.integer "version_number", default: 1, null: false
+    t.string "change_note"
+    t.datetime "locked_at"
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_recipes_on_account_id"
+    t.index ["derived_from_id"], name: "index_recipes_on_derived_from_id"
+    t.index ["family_id"], name: "index_recipes_on_family_id"
+    t.index ["name"], name: "index_recipes_on_name_trgm", opclass: :gin_trgm_ops, using: :gin
+  end
+
+  create_table "scheme_parts", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "scheme_id", null: false
+    t.bigint "parent_id"
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.bigint "recipe_id"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_scheme_parts_on_account_id"
+    t.index ["parent_id"], name: "index_scheme_parts_on_parent_id"
+    t.index ["recipe_id"], name: "index_scheme_parts_on_recipe_id"
+    t.index ["scheme_id"], name: "index_scheme_parts_on_scheme_id"
+  end
+
+  create_table "schemes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "catalog_item_id", null: false
+    t.string "name", null: false
+    t.text "notes"
+    t.bigint "family_id"
+    t.bigint "derived_from_id"
+    t.integer "version_number", default: 1, null: false
+    t.string "change_note"
+    t.datetime "locked_at"
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_schemes_on_account_id"
+    t.index ["catalog_item_id"], name: "index_schemes_on_catalog_item_id"
+    t.index ["derived_from_id"], name: "index_schemes_on_derived_from_id"
+    t.index ["family_id"], name: "index_schemes_on_family_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -325,6 +481,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
   add_foreign_key "factions", "accounts"
   add_foreign_key "factions", "games"
   add_foreign_key "games", "accounts"
+  add_foreign_key "miniature_status_changes", "accounts"
+  add_foreign_key "miniature_status_changes", "project_miniatures"
   add_foreign_key "owned_items", "accounts"
   add_foreign_key "owned_items", "catalog_items"
   add_foreign_key "owned_items", "products"
@@ -335,10 +493,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
   add_foreign_key "paint_stock", "accounts"
   add_foreign_key "paint_stock", "paints"
   add_foreign_key "paint_types", "accounts"
+  add_foreign_key "painting_projects", "accounts"
+  add_foreign_key "painting_projects", "photos", column: "cover_photo_id"
   add_foreign_key "paints", "accounts"
   add_foreign_key "paints", "paint_brands"
   add_foreign_key "paints", "paint_ranges"
   add_foreign_key "paints", "paint_types"
+  add_foreign_key "part_pins", "accounts"
+  add_foreign_key "part_pins", "photos"
+  add_foreign_key "part_pins", "scheme_parts"
   add_foreign_key "photo_links", "accounts"
   add_foreign_key "photo_links", "photos"
   add_foreign_key "photos", "accounts"
@@ -346,6 +509,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
   add_foreign_key "product_contents", "catalog_items"
   add_foreign_key "product_contents", "products"
   add_foreign_key "products", "accounts"
+  add_foreign_key "project_items", "accounts"
+  add_foreign_key "project_items", "catalog_items"
+  add_foreign_key "project_items", "painting_projects"
+  add_foreign_key "project_items", "schemes"
+  add_foreign_key "project_miniatures", "accounts"
+  add_foreign_key "project_miniatures", "project_items"
+  add_foreign_key "project_miniatures", "schemes"
+  add_foreign_key "recipe_step_paints", "accounts"
+  add_foreign_key "recipe_step_paints", "paints"
+  add_foreign_key "recipe_step_paints", "recipe_steps"
+  add_foreign_key "recipe_steps", "accounts"
+  add_foreign_key "recipe_steps", "recipes"
+  add_foreign_key "recipes", "accounts"
+  add_foreign_key "recipes", "recipes", column: "derived_from_id"
+  add_foreign_key "recipes", "recipes", column: "family_id"
+  add_foreign_key "scheme_parts", "accounts"
+  add_foreign_key "scheme_parts", "recipes"
+  add_foreign_key "scheme_parts", "scheme_parts", column: "parent_id"
+  add_foreign_key "scheme_parts", "schemes"
+  add_foreign_key "schemes", "accounts"
+  add_foreign_key "schemes", "catalog_items"
+  add_foreign_key "schemes", "schemes", column: "derived_from_id"
+  add_foreign_key "schemes", "schemes", column: "family_id"
   add_foreign_key "sessions", "users"
   add_foreign_key "subfactions", "accounts"
   add_foreign_key "subfactions", "factions"

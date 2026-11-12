@@ -49,6 +49,16 @@ module Api
         render_error(:not_on_wishlist, status: :unprocessable_content)
       end
 
+      # POST /paint_stock/wishlist { paint_ids }: "add the missing paints to my
+      # wishlist" in one tap (03-workbench, missing paints and recipe save).
+      def add_to_wishlist
+        paints = Current.account.paints.kept.where(id: Array(params.require(:paint_ids)))
+        raise ActiveRecord::RecordNotFound if paints.empty?
+
+        added = paints.count { |paint| Painting::Stock.add_to_wishlist!(paint).previously_new_record? }
+        render json: { data: { added: added, already_on_wishlist: paints.size - added } }, status: :created
+      end
+
       private
         def stock
           @stock ||= Current.account.paint_stocks.find(params[:id])

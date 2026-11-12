@@ -1,14 +1,22 @@
 module Api
   module V1
     class PhotosController < BaseController
-      # Records a photo can be linked to, and how to find them in the account.
-      # Module 03 adds projects, kits, scheme parts and miniatures.
-      SUBJECTS = { "CatalogItem" => :catalog_items }.freeze
+      # Records a photo can be linked to, and how to find them in the account
+      # (01-collection "Photos": models, projects, kits, scheme parts, miniatures).
+      SUBJECTS = {
+        "CatalogItem" => :catalog_items,
+        "Project" => :painting_projects,
+        "ProjectItem" => :project_items,
+        "SchemePart" => :scheme_parts,
+        "Miniature" => :project_miniatures
+      }.freeze
 
       # POST /photos (multipart): file, subject_type, subject_id, caption, stage
       def create
-        photo = PhotoUpload.new(account: Current.account, subject: subject, file: params.require(:file),
+        target = subject
+        photo = PhotoUpload.new(account: Current.account, subject: target, file: params.require(:file),
                                 caption: params[:caption], stage: params[:stage]).call
+        project_of(target)&.touch_activity!
         render_data(photo, PhotoSerializer, status: :created)
       rescue PhotoUpload::InvalidFile
         render_error(:invalid_file, status: :unprocessable_content,
@@ -37,7 +45,18 @@ module Api
           association = SUBJECTS.fetch(params.require(:subject_type)) do
             raise ActionController::BadRequest, "unknown subject_type"
           end
-          Current.account.public_send(association).kept.find(params.require(:subject_id))
+          scope = Current.account.public_send(association)
+          scope = scope.kept if scope.respond_to?(:kept)
+          scope.find(params.require(:subject_id))
+        end
+
+        # Photos count as "worked on" for the projects list order.
+        def project_of(target)
+          case target
+          when Painting::Project then target
+          when Painting::ProjectItem then target.project
+          when Painting::Miniature then target.item.project
+          end
         end
     end
   end

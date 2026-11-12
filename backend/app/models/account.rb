@@ -24,6 +24,18 @@ class Account < ApplicationRecord
     has_many :paints, class_name: "Painting::Paint"
     has_many :paint_stocks, class_name: "Painting::Stock"
     has_many :paint_imports, class_name: "Painting::Import"
+
+    # 03 Workbench
+    has_many :recipes, class_name: "Painting::Recipe"
+    has_many :recipe_steps, class_name: "Painting::RecipeStep"
+    has_many :recipe_step_paints, class_name: "Painting::RecipeStepPaint"
+    has_many :schemes, class_name: "Painting::Scheme"
+    has_many :scheme_parts, class_name: "Painting::SchemePart"
+    has_many :part_pins, class_name: "Painting::PartPin"
+    has_many :painting_projects, class_name: "Painting::Project"
+    has_many :project_items, class_name: "Painting::ProjectItem"
+    has_many :project_miniatures, class_name: "Painting::Miniature"
+    has_many :miniature_status_changes, class_name: "Painting::MiniatureStatusChange"
   end
 
   validates :name, presence: true

@@ -25,9 +25,29 @@ Rails.application.routes.draw do
       resources :paints, except: %i[new edit]
       resources :paint_stock, only: %i[index create update destroy] do
         post :bought, on: :member
+        post :wishlist, on: :collection, action: :add_to_wishlist
       end
       resources :paint_imports, only: %i[index create] do
         get :sample, on: :collection
+      end
+
+      # 03 Workbench
+      resources :painting_projects, except: %i[new edit] do
+        post :items, on: :member, action: :add_items
+      end
+      resources :project_items, only: %i[show update destroy] do
+        post :miniatures, on: :member, action: :add_miniatures
+      end
+      resources :project_miniatures, only: %i[show update destroy] do
+        post :status, on: :collection, action: :bulk_status
+      end
+      resources :schemes, except: %i[new edit] do
+        get :missing_paints, on: :member
+      end
+      resources :scheme_parts, only: %i[create update destroy]
+      resources :part_pins, only: %i[create update destroy]
+      resources :recipes, except: %i[new edit] do
+        get :missing_paints, on: :member
       end
 
       # Unknown API paths get the standard JSON error instead of an HTML page.

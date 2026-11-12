@@ -5,7 +5,7 @@ class Photo < ApplicationRecord
   include Discardable
 
   # The painting status a photo shows (Workbench statuses, module 03).
-  STAGES = %w[in_box assembled primed wip done].freeze
+  STAGES = Painting::MINIATURE_STATUSES
 
   has_one_attached :file do |attachable|
     attachable.variant :thumb, resize_to_fill: [ 320, 320 ]
