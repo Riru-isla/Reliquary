@@ -22,4 +22,13 @@ RSpec.describe "rake reliquary:create_user" do
 
     expect { task.invoke }.to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
   end
+
+  it "has a demo reset task" do
+    seed = instance_double(Reliquary::DemoSeed, reset: nil)
+    allow(Reliquary::DemoSeed).to receive(:new).and_return(seed)
+
+    Rake::Task["reliquary:demo_reset"].invoke
+
+    expect(seed).to have_received(:reset)
+  end
 end

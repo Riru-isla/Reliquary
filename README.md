@@ -34,15 +34,31 @@ asdf install                       # Ruby and Node from .tool-versions
 cd backend
 bundle install
 bin/rails db:prepare               # creates the app and queue databases
-bin/rails db:seed                  # optional: synthetic demo login (see below)
+bin/rails db:seed                  # optional: demo login with an invented collection (see below)
 bin/rails reliquary:create_user    # your own login; asks for email and password
 
 cd ../frontend
 npm install
 ```
 
-There is no sign-up screen: logins are created with `reliquary:create_user`.
-The seed creates a **demo** login only (`demo@example.com` / `reliquary-demo`).
+There is no sign-up screen: logins are created with `reliquary:create_user`, and real
+accounts start empty.
+
+### Demo data
+
+`bin/rails db:seed` (development only) creates the **demo** login
+`demo@example.com` / `reliquary-demo` with a small, entirely invented collection to use
+and test the app: 3 games with factions, subfactions and aliases (try searching "IVS"),
+15 models (some complete with a placeholder photo, some stubs), 6 boxes (5 bought,
+1 not), loose purchases and a partial removal. Running it again adds nothing.
+
+```sh
+bin/rails reliquary:demo_reset   # development only: clear the demo collection and seed it again
+```
+
+The reset touches only the demo account's collection, never its login or other accounts.
+End-to-end tests add data to the demo account (names starting with "E2E"); reset to tidy up.
+The data lives in `backend/lib/reliquary/demo_seed.rb`.
 
 ## Running
 

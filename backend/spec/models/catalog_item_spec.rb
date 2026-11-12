@@ -148,3 +148,13 @@ RSpec.describe CatalogItem do
     expect(create(:catalog_item, account: account).discard).to be(true)
   end
 end
+
+RSpec.describe CatalogItem, "tag names on create" do
+  it "work whatever the attribute order" do
+    account = create(:account)
+
+    item = account.catalog_items.create!(tag_names: [ "first" ], name: "Ordered differently")
+
+    expect(item.reload.tags.map(&:name)).to eq([ "first" ])
+  end
+end
