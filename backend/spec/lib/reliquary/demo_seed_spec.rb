@@ -39,10 +39,23 @@ RSpec.describe Reliquary::DemoSeed do
     expect(output.string).to include("Demo paints created.")
   end
 
+  it "adds a started project with a scheme, recipes (one a mix) and some progress" do
+    account = run
+    project = account.painting_projects.find_by!(name: "Brass Legion starter")
+
+    expect(project.status).to eq("started")
+    expect(project.items.map { |item| [ item.catalog_item.name, item.quantity ] }).to eq([ [ "Cohort Pikeman", 10 ], [ "Cohort Marshal", 1 ] ])
+    statuses = project.miniatures.map(&:status)
+    expect([ statuses.count("done"), statuses.count("primed"), statuses.count("in_box") ]).to eq([ 2, 5, 4 ])
+    expect(project.items.first.scheme.parts.map(&:name)).to eq([ "Cohort Pikeman", "Armour", "Cloak", "Base" ])
+    expect(account.recipes.find_by!(name: "Brass armour").steps.last.mix_unit).to eq("drops")
+    expect(output.string).to include("Demo project created.")
+  end
+
   it "can run again without duplicating anything" do
     run
-    expect { run }.not_to change { [ Account.count, User.count, CatalogItem.count, OwnedItem.count, Photo.count, Painting::Paint.count ] }
-    expect(output.string).to include("Demo collection already present", "Demo paints already present")
+    expect { run }.not_to change { [ Account.count, User.count, CatalogItem.count, OwnedItem.count, Photo.count, Painting::Paint.count, Painting::Project.count ] }
+    expect(output.string).to include("Demo collection already present", "Demo paints already present", "Demo project already present")
   end
 
   it "uses the existing demo account and login when they exist" do
@@ -65,6 +78,7 @@ RSpec.describe Reliquary::DemoSeed do
       expect(account.catalog_items.pluck(:name)).not_to include("E2E leftover")
       expect(account.catalog_items.count).to eq(described_class::MODELS.size)
       expect(account.paints.count).to eq(described_class::PAINTS.size)
+      expect(account.painting_projects.count).to eq(1)
       expect(account.users.count).to eq(1)
       expect(other.reload).to be_persisted
       expect(output.string).to include("Demo collection cleared.")

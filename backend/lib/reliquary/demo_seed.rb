@@ -83,6 +83,9 @@ module Reliquary
       [ "Kestrel Colour", nil, "Layer", nil, "Parchment", "#E8D9B5", 0, true ]
     ].freeze
 
+    # Workbench (module 03): one started project with a scheme and recipes.
+    PROJECT_NAME = "Brass Legion starter".freeze
+
     def initialize(output: $stdout)
       @output = output
     end
@@ -107,6 +110,12 @@ module Reliquary
         ActiveRecord::Base.transaction { seed_paints(account) }
         say "Demo paints created."
       end
+      if account.painting_projects.exists?(name: PROJECT_NAME)
+        say "Demo project already present, nothing to add."
+      else
+        ActiveRecord::Base.transaction { seed_workbench(account) }
+        say "Demo project created."
+      end
       say "Demo login: #{EMAIL} / #{PASSWORD}"
       account
     end
@@ -126,8 +135,10 @@ module Reliquary
 
       # Children before parents, so foreign keys are never violated. Plain queries:
       # `account.<association>.delete_all` would nullify account_id instead.
-      CLEAR_ORDER = [ AuditEvent, PhotoLink, Photo, Tagging, Tag, OwnedItem, ProductContent, Product,
-                      CatalogItem, Subfaction, Faction, Game,
+      CLEAR_ORDER = [ Painting::MiniatureStatusChange, Painting::Miniature, Painting::ProjectItem, Painting::Project,
+                      Painting::PartPin, AuditEvent, PhotoLink, Photo, Tagging, Tag,
+                      Painting::SchemePart, Painting::Scheme, Painting::RecipeStepPaint, Painting::RecipeStep, Painting::Recipe,
+                      OwnedItem, ProductContent, Product, CatalogItem, Subfaction, Faction, Game,
                       Painting::Stock, Painting::Import, Painting::Paint, Painting::PaintType,
                       Painting::PaintRange, Painting::Brand ].freeze
 
@@ -204,6 +215,46 @@ module Reliquary
           Painting::Stock.add_owned!(paint, quantity: owned) if owned.positive?
           Painting::Stock.add_to_wishlist!(paint) if wishlist
         end
+      end
+
+      def seed_workbench(account)
+        paint = ->(name) { account.paints.find_by!(name: name) }
+        recipe = lambda do |name, steps|
+          account.recipes.create!(name: name).tap do |created|
+            Painting::RecipeStepsReplacement.new(created, steps).call
+          end
+        end
+
+        brass = recipe.("Brass armour", [
+          { description: "Base", paints: [ { paint_id: paint.("Old Brass").id } ] },
+          { description: "Shade", paints: [ { paint_id: paint.("Umber Wash").id } ] },
+          { description: "Highlight mix", mix_unit: "drops",
+            paints: [ { paint_id: paint.("Old Brass").id, amount: 2 }, { paint_id: paint.("Bone White").id, amount: 1 } ] }
+        ])
+        cloak = recipe.("Ember cloak", [
+          { description: "Base", paints: [ { paint_id: paint.("Ember Red").id } ] },
+          { description: "Recess shade", paints: [ { paint_id: paint.("Night Wash").id } ] }
+        ])
+        ground = recipe.("Muddy ground", [
+          { paints: [ { paint_id: paint.("Coal Black").id } ] },
+          { description: "Drybrush", paints: [ { paint_id: paint.("Parchment").id } ] }
+        ])
+
+        pikeman = account.catalog_items.find_by!(name: "Cohort Pikeman")
+        scheme = account.schemes.create!(catalog_item: pikeman, name: "Third Cohort colours")
+        root = scheme.root_part
+        { "Armour" => brass, "Cloak" => cloak, "Base" => ground }.each.with_index(1) do |(name, used), position|
+          scheme.parts.create!(account: account, parent: root, name: name, recipe: used, position: position)
+        end
+
+        project = account.painting_projects.create!(name: PROJECT_NAME, status: "started", started_at: Date.new(2026, 10, 1),
+                                                    notes: "Ten pikemen and their marshal.")
+        pikemen = project.items.create!(account: account, catalog_item: pikeman, quantity: 10, scheme: scheme, position: 1)
+        project.items.create!(account: account, catalog_item: account.catalog_items.find_by!(name: "Cohort Marshal"),
+                              quantity: 1, position: 2)
+        pikemen.miniatures.first.update!(name: "Sergeant")
+        pikemen.miniatures.first(2).each { |miniature| miniature.change_status!("done") }
+        pikemen.miniatures.offset(2).limit(5).each { |miniature| miniature.change_status!("primed") }
       end
 
       # A plain colored placeholder, stored through the normal upload path.
