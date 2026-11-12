@@ -1,6 +1,6 @@
 # 02 · Paint Vault
 
-**Status:** building (all checks pass except importing your real PaintVault CSV files, waiting for them; see Implementation notes)
+**Status:** done
 **Depends on:** 00
 
 ## Purpose
@@ -82,7 +82,7 @@ REST under `/api/v1` for `paint_brands`, `paint_ranges`, `paint_types`, `paints`
 None. All resolved on 2026-11-11.
 
 ## Done when
-- [ ] Importing an existing PaintVault CSV (`;`-delimited) creates the paints, the missing brands/ranges/types, and the owned quantities; the report shows the counts.
+- [x] Importing an existing PaintVault CSV (`;`-delimited) creates the paints, the missing brands/ranges/types, and the owned quantities; the report shows the counts.
 - [x] Searching by name or code shows owned/wishlist status for each result; adding an owned paint to the wishlist shows the duplicate warning.
 - [x] Request specs for every endpoint (including cross-account attempts) and for import edge cases (delimiter, BOM, missing columns, duplicate rows).
 - [x] Playwright: search a paint, add it to the wishlist, tap "Bought it", and see it owned.
@@ -111,5 +111,5 @@ Built on 2026-11-12.
 - The Vue DevTools button floated over the middle tab of the bottom bar (now Paints), making it impossible to tap on a phone. It's now opt-in: `VITE_DEVTOOLS=1 bin/dev`.
 - "Bought it" returned a stale wishlist flag in its response (database was right); `tag_names` failed depending on attribute order (fixed in module 01 code while seeding).
 
-**Follow-ups**
-- Import your real PaintVault CSV files (the user will share the folder). They will be imported into the separate e2e database only, never copied into the project; then tick the first "Done when" check.
+**Real-file check (2026-11-12)**
+- The user imported a real export from the iOS app ("PrintVault_catalog AK 3rd gen acrylic.csv") through the import screen: 249 rows, 249 paints created, 103 owned quantities set, 0 row errors.
