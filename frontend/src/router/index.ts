@@ -82,6 +82,51 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/views/paints/PaintFormView.vue'),
         props: true,
       },
+      {
+        path: 'workbench',
+        name: 'workbench',
+        component: () => import('@/views/WorkbenchView.vue'),
+      },
+      {
+        path: 'workbench/projects/new',
+        name: 'project-new',
+        component: () => import('@/views/workbench/ProjectFormView.vue'),
+      },
+      {
+        path: 'workbench/projects/:id',
+        name: 'project',
+        component: () => import('@/views/workbench/ProjectView.vue'),
+        props: true,
+      },
+      {
+        path: 'workbench/projects/:id/edit',
+        name: 'project-edit',
+        component: () => import('@/views/workbench/ProjectFormView.vue'),
+        props: true,
+      },
+      {
+        path: 'workbench/kits/:id',
+        name: 'kit',
+        component: () => import('@/views/workbench/PaintingView.vue'),
+        props: true,
+      },
+      {
+        path: 'workbench/schemes/:id',
+        name: 'scheme',
+        component: () => import('@/views/workbench/SchemeEditorView.vue'),
+        props: true,
+      },
+      {
+        path: 'workbench/recipes/new',
+        name: 'recipe-new',
+        component: () => import('@/views/workbench/RecipeEditorView.vue'),
+      },
+      {
+        path: 'workbench/recipes/:id',
+        name: 'recipe',
+        component: () => import('@/views/workbench/RecipeEditorView.vue'),
+        props: true,
+      },
       { path: 'more', name: 'more', component: () => import('@/views/MoreView.vue') },
       {
         path: 'more/paint-catalog',

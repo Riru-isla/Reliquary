@@ -17,6 +17,7 @@ const KNOWN_ERRORS = [
   'owned_stock',
   'not_on_wishlist',
   'invalid_csv',
+  'root_part',
 ] as const
 
 // Short confirmation and error messages at the bottom of the screen.

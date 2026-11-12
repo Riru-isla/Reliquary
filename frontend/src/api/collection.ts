@@ -239,7 +239,11 @@ export const acquireProduct = (id: number, acquiredAt: string) =>
   )
 
 // Photos
-export function uploadPhoto(subjectType: 'CatalogItem', subjectId: number, file: File) {
+// Records a photo can be linked to (models here; projects, kits, scheme parts and
+// miniatures in the Workbench).
+export type PhotoSubject = 'CatalogItem' | 'Project' | 'ProjectItem' | 'SchemePart' | 'Miniature'
+
+export function uploadPhoto(subjectType: PhotoSubject, subjectId: number, file: File) {
   const form = new FormData()
   form.append('file', file)
   form.append('subject_type', subjectType)

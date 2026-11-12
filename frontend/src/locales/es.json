@@ -232,7 +232,8 @@
     "invalid_file": "Ese archivo no es una foto que podamos usar (JPEG, PNG, WebP o HEIC, hasta 25 MB).",
     "owned_stock": "Las pinturas que tienes no se borran; pon la cantidad a 0.",
     "not_on_wishlist": "Esa pintura no está en tu lista de deseos.",
-    "invalid_csv": "Ese archivo no se puede importar."
+    "invalid_csv": "Ese archivo no se puede importar.",
+    "root_part": "La parte del kit completo no se puede eliminar."
   },
   "primevue": {
     "accept": "Sí",
@@ -246,9 +247,33 @@
     "weekHeader": "Sem",
     "firstDayOfWeek": 1,
     "dateFormat": "dd/mm/yy",
-    "dayNames": ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
-    "dayNamesShort": ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
-    "dayNamesMin": ["D", "L", "M", "X", "J", "V", "S"],
+    "dayNames": [
+      "domingo",
+      "lunes",
+      "martes",
+      "miércoles",
+      "jueves",
+      "viernes",
+      "sábado"
+    ],
+    "dayNamesShort": [
+      "dom",
+      "lun",
+      "mar",
+      "mié",
+      "jue",
+      "vie",
+      "sáb"
+    ],
+    "dayNamesMin": [
+      "D",
+      "L",
+      "M",
+      "X",
+      "J",
+      "V",
+      "S"
+    ],
     "monthNames": [
       "enero",
       "febrero",
@@ -429,6 +454,194 @@
       "noRanges": "Sin gamas",
       "renameTitle": "Renombrar {name}",
       "deleteConfirm": "¿Eliminar «{name}»?"
+    }
+  },
+  "workbench": {
+    "title": "Mesa de trabajo",
+    "views": {
+      "projects": "Proyectos",
+      "recipes": "Recetas"
+    },
+    "newProject": "Nuevo proyecto",
+    "newRecipe": "Nueva receta",
+    "filters": {
+      "active": "Activos",
+      "planned": "Planeados",
+      "done": "Terminados",
+      "all": "Todos"
+    },
+    "projectStatus": {
+      "planned": "Planeado",
+      "started": "Activo",
+      "done": "Terminado"
+    },
+    "miniaturesCount": "sin miniaturas | 1 miniatura | {count} miniaturas",
+    "progress": "{done} / {total} terminadas",
+    "empty": {
+      "projects": {
+        "title": "Aún no hay proyectos",
+        "description": "Empieza un proyecto con lo próximo que vayas a pintar."
+      },
+      "recipes": {
+        "title": "Aún no hay recetas",
+        "description": "Una receta son los colores de una zona, reutilizables en varios esquemas."
+      }
+    },
+    "noResults": "Nada coincide.",
+    "searchRecipes": "Busca recetas o pinturas",
+    "project": {
+      "notes": "Notas",
+      "kits": "Kits",
+      "addKits": "Añadir modelos",
+      "photos": "Fotos",
+      "setCover": "Usar como portada",
+      "isCover": "Portada",
+      "noKits": "Aún no hay kits. Añade los modelos que vas a pintar.",
+      "startedOn": "Empezado el {date}",
+      "paintedIn": "Pintado en {days} días",
+      "deleteConfirm": "¿Eliminar el proyecto «{name}»?",
+      "deleted": "Proyecto eliminado",
+      "kitSummary": "×{count} · {summary}",
+      "allDone": "todo terminado"
+    },
+    "projectForm": {
+      "newTitle": "Nuevo proyecto",
+      "editTitle": "Editar proyecto",
+      "name": "Nombre",
+      "namePlaceholder": "Pintar este personaje, Caja de batalla, 1000 puntos…",
+      "notes": "Notas",
+      "status": "Estado",
+      "startedAt": "Empezado el",
+      "finishedAt": "Terminado el",
+      "tags": "Etiquetas",
+      "fromBox": "Empezar desde una caja (opcional)",
+      "fromBoxHint": "Su contenido se convierte en los kits; el proyecto no queda ligado a la caja."
+    },
+    "addKit": {
+      "title": "Añadir modelos",
+      "model": "Modelo",
+      "quantity": "Cuántos",
+      "mode": "Pintarlos",
+      "squad": "Como escuadra (una tarjeta)",
+      "individual": "Una tarjeta cada uno",
+      "scheme": "Esquema",
+      "noScheme": "Decidir después",
+      "add": "Añadir",
+      "added": "Añadido {name} ×{count}"
+    },
+    "kit": {
+      "scheme": "Esquema",
+      "noScheme": "Aún sin esquema",
+      "noSchemeHelp": "Un esquema contiene las partes de este kit y la receta de cada una.",
+      "createScheme": "Crear esquema",
+      "chooseScheme": "Usar esquema",
+      "editScheme": "Editar esquema",
+      "addMiniatures": "Añadir miniaturas",
+      "addMiniaturesCount": "¿Cuántas miniaturas añadir?",
+      "removeKit": "Quitar del proyecto",
+      "removeKitConfirm": "¿Quitar {name} de este proyecto?",
+      "removed": "Kit quitado",
+      "miniatures": "Miniaturas",
+      "selectAll": "Seleccionar todas",
+      "clearSelection": "Limpiar",
+      "selected": "{count} seleccionadas",
+      "setStatus": "Cambiar estado",
+      "statusTitle": "Estado de {count} miniaturas | Estado de 1 miniatura | Estado de {count} miniaturas",
+      "statusChanged": "Estado actualizado",
+      "photo": "Foto",
+      "status": "Estado",
+      "parts": "Partes",
+      "missingPaints": "nada que comprar | 1 pintura que no tienes | {count} pinturas que no tienes",
+      "addMissing": "Añadir a la lista de deseos",
+      "addedMissing": "Añadida 1 pintura a tu lista de deseos | Añadidas {count} pinturas a tu lista de deseos",
+      "noRecipe": "Aún sin receta",
+      "menu": "Más acciones",
+      "miniatureDone": "terminada",
+      "photos": "Fotos del kit",
+      "alreadyOnWishlist": "Estas pinturas ya están en tu lista de deseos."
+    },
+    "mix": {
+      "showAs": "Ver como",
+      "exactly": "{ratio} exacto",
+      "about": "o aproximadamente {ratio}",
+      "drops": "{amount} gota | {amount} gotas",
+      "mixOf": "Mezcla:"
+    },
+    "miniature": {
+      "name": "Nombre",
+      "ownScheme": "Esquema",
+      "sameAsKit": "El mismo que el kit",
+      "remove": "Quitar miniatura",
+      "removeConfirm": "¿Quitar {name}? Solo se pueden quitar miniaturas que siguen en la caja.",
+      "history": "Historial",
+      "historyLine": "{from} → {to}",
+      "photos": "Fotos"
+    },
+    "scheme": {
+      "newTitle": "Nuevo esquema",
+      "editTitle": "Esquema",
+      "name": "Nombre",
+      "namePlaceholder": "Cicatrices Blancas, variante de sargento…",
+      "notes": "Notas",
+      "parts": "Partes",
+      "root": "Kit completo",
+      "addPart": "Añadir parte",
+      "addInside": "Añadir parte dentro de {name}",
+      "newPartName": "Nombre de la parte",
+      "newPartPlaceholder": "Armadura, Capa, Peana…",
+      "rename": "Renombrar",
+      "moveInto": "Mover dentro de",
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "deletePart": "Eliminar parte",
+      "deletePartConfirm": "¿Eliminar «{name}» y las partes que contiene?",
+      "recipe": "Receta",
+      "chooseRecipe": "Elegir receta",
+      "createRecipe": "Nueva receta para esta parte",
+      "removeRecipe": "Quitar receta",
+      "photos": "Fotos",
+      "addPhoto": "Añadir foto",
+      "pins": "Marcas",
+      "pinsHelp": "Elige una parte y toca la foto donde está. Arrastra una marca para moverla.",
+      "noChildren": "Añade partes dentro de esta para marcarlas en su foto.",
+      "removePin": "Quitar marca",
+      "saved": "Esquema guardado"
+    },
+    "recipe": {
+      "newTitle": "Nueva receta",
+      "editTitle": "Editar receta",
+      "name": "Nombre",
+      "namePlaceholder": "Casco rosa, Armadura de latón…",
+      "notes": "Notas",
+      "tags": "Etiquetas",
+      "steps": "Pasos",
+      "step": "Paso {n}",
+      "description": "Descripción",
+      "descriptionPlaceholder": "Base, lavado, perfilado…",
+      "addPaint": "Añadir pintura",
+      "searchPaint": "Busca en tus pinturas",
+      "addStep": "Añadir paso",
+      "removeStep": "Quitar paso",
+      "removePaint": "Quitar pintura",
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "mixUnit": "Mezclar en",
+      "units": {
+        "drops": "Gotas",
+        "parts": "Partes",
+        "percent": "%"
+      },
+      "amount": "Cantidad",
+      "owned": "Tengo ×{count}",
+      "notOwned": "No la tengo",
+      "saved": "Receta guardada",
+      "missingMessage": "1 pintura de esta receta no está en tu colección. ¿Añadirla a tu lista de deseos? | {count} pinturas de esta receta no están en tu colección. ¿Añadirlas a tu lista de deseos?",
+      "addToWishlist": "Añadir a la lista de deseos",
+      "notNow": "Ahora no",
+      "deleteConfirm": "¿Eliminar la receta «{name}»?",
+      "deleted": "Receta eliminada",
+      "noSteps": "Aún no hay pasos.",
+      "stepsCount": "sin pasos | 1 paso | {count} pasos"
     }
   }
 }

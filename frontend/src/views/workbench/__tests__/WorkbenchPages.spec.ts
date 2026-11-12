@@ -1,0 +1,565 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import * as client from '@/api/client'
+import { ApiError } from '@/api/client'
+import * as collectionApi from '@/api/collection'
+import * as api from '@/api/workbench'
+import PaintingView from '@/views/workbench/PaintingView.vue'
+import ProjectView from '@/views/workbench/ProjectView.vue'
+import RecipeEditorView from '@/views/workbench/RecipeEditorView.vue'
+import SchemeEditorView from '@/views/workbench/SchemeEditorView.vue'
+import { type ConfirmOptions, DialogStub, emitFrom, mountWithPlugins } from '@/test/helpers'
+import { PAINT } from '@/views/paints/__tests__/fixtures'
+import { KIT, PROJECT, RECIPE, SCHEME } from './fixtures'
+
+vi.mock('@/api/workbench', async (original) => {
+  const actual = await original<typeof import('@/api/workbench')>()
+  const mocked = Object.fromEntries(
+    Object.entries(actual).map(([key, value]) => [
+      key,
+      typeof value === 'function' ? vi.fn<(...args: unknown[]) => unknown>() : value,
+    ]),
+  )
+  return mocked
+})
+vi.mock('@/api/collection', async (original) => ({
+  ...(await original<typeof import('@/api/collection')>()),
+  uploadPhoto: vi.fn<(...args: unknown[]) => unknown>(),
+  listCatalogItems: vi.fn<(...args: unknown[]) => unknown>(),
+}))
+
+const confirmRequire = vi.fn<(options: ConfirmOptions & { reject?: () => unknown }) => void>()
+vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
+
+const global = { stubs: { Dialog: DialogStub } }
+const lastConfirm = () => confirmRequire.mock.calls.at(-1)![0]
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(api.getProject).mockResolvedValue(structuredClone(PROJECT))
+  vi.mocked(api.getPaintingView).mockResolvedValue(structuredClone(KIT))
+  vi.mocked(api.schemeMissingPaints).mockResolvedValue([PAINT])
+  vi.mocked(api.getScheme).mockResolvedValue(structuredClone(SCHEME))
+  vi.mocked(api.getRecipe).mockResolvedValue(structuredClone(RECIPE))
+})
+
+describe('ProjectView', () => {
+  it('shows progress, the discreet start date, kits with status summaries, and photos', async () => {
+    const { wrapper } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
+    await flushPromises()
+
+    expect(wrapper.get('[data-test="progress"]').text()).toBe('1 / 4 done')
+    expect(wrapper.get('[data-test="date-line"]').text()).toBe('Started Oct 1, 2026')
+    const kits = wrapper.findAll('[data-test="kits"] li')
+    expect(kits[0]!.text()).toContain('×3 · 1 in the box, 1 primed, 1 done')
+    expect(kits[1]!.text()).toContain('×1 · all done')
+  })
+
+  it('says how long a finished project took', async () => {
+    vi.mocked(api.getProject).mockResolvedValue({
+      ...PROJECT,
+      status: 'done',
+      finished_at: '2026-10-24',
+    })
+    const { wrapper } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
+    await flushPromises()
+
+    expect(wrapper.get('[data-test="date-line"]').text()).toBe('Painted in 23 days')
+  })
+
+  it('adds kits, uploads a photo and sets the cover', async () => {
+    vi.mocked(api.addKits).mockResolvedValue([])
+    vi.mocked(collectionApi.uploadPhoto).mockResolvedValue({} as never)
+    vi.mocked(api.updateProject).mockResolvedValue({ ...PROJECT, cover_photo_id: 6 })
+    const { wrapper } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
+    await flushPromises()
+
+    await wrapper.get('[data-test="add-kit"]').trigger('click')
+    wrapper.getComponent({ name: 'AddKitDialog' }).vm.$emit('submit', {
+      catalog_item_id: 9,
+      name: 'Pikeman',
+      quantity: 2,
+      mode: 'squad',
+      scheme_id: null,
+    })
+    await flushPromises()
+    expect(api.addKits).toHaveBeenCalledWith(
+      30,
+      expect.objectContaining({ quantity: 2, mode: 'squad' }),
+    )
+
+    const file = new File(['x'], 'p.jpg')
+    wrapper.getComponent({ name: 'PhotoUploadButton' }).vm.$emit('selected', file)
+    await flushPromises()
+    expect(collectionApi.uploadPhoto).toHaveBeenCalledWith('Project', 30, file)
+
+    await wrapper.get('[data-test="set-cover"]').trigger('click')
+    await flushPromises()
+    expect(api.updateProject).toHaveBeenCalledWith(30, { cover_photo_id: 6 })
+    expect(wrapper.get('[data-test="set-cover"]').attributes('aria-label')).toBe('Cover')
+  })
+
+  it('reports failures, edits and deletes after confirming', async () => {
+    vi.mocked(api.addKits).mockRejectedValue(new Error('down'))
+    vi.mocked(collectionApi.uploadPhoto).mockRejectedValue(new Error('down'))
+    vi.mocked(api.updateProject).mockRejectedValue(new Error('down'))
+    vi.mocked(api.deleteProject).mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce()
+    const { wrapper, router } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
+    await flushPromises()
+
+    wrapper.getComponent({ name: 'AddKitDialog' }).vm.$emit('submit', {
+      catalog_item_id: 9,
+      name: 'X',
+      quantity: 1,
+      mode: 'squad',
+      scheme_id: null,
+    })
+    wrapper
+      .getComponent({ name: 'PhotoUploadButton' })
+      .vm.$emit('selected', new File(['x'], 'p.jpg'))
+    await wrapper.get('[data-test="set-cover"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-test="edit"]').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('project-edit'))
+    await wrapper.get('[data-test="delete"]').trigger('click')
+    await lastConfirm().accept()
+    await lastConfirm().accept()
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('workbench'))
+  })
+
+  it('shows load errors and projects without dates', async () => {
+    vi.mocked(api.getProject).mockResolvedValueOnce({
+      ...PROJECT,
+      started_at: null,
+      miniatures_count: 0,
+    })
+    const undated = mountWithPlugins(ProjectView, { props: { id: '30' }, global }).wrapper
+    await flushPromises()
+    expect(undated.find('[data-test="date-line"]').exists()).toBe(false)
+
+    vi.mocked(api.getProject).mockRejectedValue(new ApiError(404, 'not_found', ''))
+    const { wrapper } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe("We couldn't find that.")
+  })
+})
+
+describe('PaintingView', () => {
+  async function mountKit() {
+    const mounted = mountWithPlugins(PaintingView, { props: { id: '20' }, global })
+    await flushPromises()
+    return mounted
+  }
+
+  it('shows the scheme, missing paints, miniatures and parts; tapping a pin opens its part', async () => {
+    const { wrapper } = await mountKit()
+
+    expect(wrapper.get('h1').text()).toBe('Pikeman · Brass Legion')
+    expect(wrapper.get('[data-test="missing"]').text()).toContain("1 paint you don't own")
+    expect(wrapper.findAll('[data-test^="miniature-"]')).toHaveLength(3)
+    expect(wrapper.text()).not.toContain('Highlight mix')
+
+    wrapper.findAllComponents({ name: 'PinEditor' })[0]!.vm.$emit('select', 101)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Highlight mix')
+    wrapper.getComponent({ name: 'PartsTree' }).vm.$emit('toggle', 101)
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Highlight mix')
+  })
+
+  it('changes the status of the selection, or of all miniatures when none is selected', async () => {
+    vi.mocked(api.setMiniatureStatus).mockResolvedValue([])
+    const { wrapper } = await mountKit()
+
+    await wrapper.get('[data-test="miniature-2"]').trigger('click')
+    await wrapper.get('[data-test="open-status"]').trigger('click')
+    await wrapper.get('[data-test="status-wip"]').trigger('click')
+    await flushPromises()
+    expect(api.setMiniatureStatus).toHaveBeenLastCalledWith([2], 'wip')
+
+    await wrapper.get('[data-test="open-status"]').trigger('click')
+    await wrapper.get('[data-test="status-done"]').trigger('click')
+    await flushPromises()
+    expect(api.setMiniatureStatus).toHaveBeenLastCalledWith([1, 2, 3], 'done')
+
+    await wrapper.get('[data-test="select-all"]').trigger('click')
+    expect(wrapper.text()).toContain('3 selected')
+    await wrapper.get('[data-test="select-all"]').trigger('click')
+    expect(wrapper.text()).not.toContain('selected')
+  })
+
+  it('adds missing paints to the wishlist, saying what really happened', async () => {
+    vi.mocked(api.addPaintsToWishlist)
+      .mockResolvedValueOnce({ added: 1, already_on_wishlist: 0 })
+      .mockResolvedValueOnce({ added: 0, already_on_wishlist: 1 })
+    const { wrapper } = await mountKit()
+
+    await wrapper.get('[data-test="add-missing"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-test="add-missing"]').trigger('click')
+    await flushPromises()
+
+    expect(api.addPaintsToWishlist).toHaveBeenCalledWith([1])
+    expect(api.addPaintsToWishlist).toHaveBeenCalledTimes(2)
+  })
+
+  it('edits one miniature: rename, own scheme, remove', async () => {
+    vi.mocked(api.updateMiniature).mockResolvedValue(KIT.miniatures[2]!)
+    vi.mocked(api.removeMiniature).mockResolvedValue()
+    vi.mocked(api.getMiniature).mockResolvedValue({ ...KIT.miniatures[2]!, history: [] })
+    const { wrapper } = await mountKit()
+
+    await wrapper.get('[data-test="miniature-3"]').trigger('click')
+    await wrapper.get('[data-test="miniature-details"]').trigger('click')
+    wrapper
+      .getComponent({ name: 'MiniatureDialog' })
+      .vm.$emit('save', { name: 'Banner', scheme_id: null })
+    await flushPromises()
+    expect(api.updateMiniature).toHaveBeenCalledWith(3, { name: 'Banner', scheme_id: null })
+
+    await wrapper.get('[data-test="miniature-details"]').trigger('click')
+    wrapper.getComponent({ name: 'MiniatureDialog' }).vm.$emit('remove')
+    await flushPromises()
+    expect(api.removeMiniature).toHaveBeenCalledWith(3)
+    expect(wrapper.find('[data-test="miniature-details"]').exists()).toBe(false)
+  })
+
+  it('switches scheme, uploads a kit photo, and uses the menu', async () => {
+    vi.mocked(api.setKitScheme).mockResolvedValue({} as never)
+    vi.mocked(api.addMiniatures).mockResolvedValue({} as never)
+    vi.mocked(collectionApi.uploadPhoto).mockResolvedValue({} as never)
+    vi.mocked(api.getPaintingView).mockResolvedValue({ ...structuredClone(KIT), removable: true })
+    vi.mocked(api.removeKit).mockResolvedValue()
+    const { wrapper, router } = await mountKit()
+
+    emitFrom(wrapper, '[data-test="scheme-select"]', 'update:modelValue', 3)
+    await flushPromises()
+    expect(api.setKitScheme).toHaveBeenCalledWith(20, 3)
+
+    const input = wrapper.get('[data-test="kit-photo-input"]')
+    const file = new File(['x'], 'kit.jpg')
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    await input.trigger('change')
+    await flushPromises()
+    expect(collectionApi.uploadPhoto).toHaveBeenCalledWith('ProjectItem', 20, file)
+    Object.defineProperty(input.element, 'files', { value: [], configurable: true })
+    await input.trigger('change')
+
+    const items = wrapper.getComponent({ name: 'Menu' }).props('model') as {
+      label: string
+      command: () => void
+    }[]
+    expect(items.map((item) => item.label)).toEqual([
+      'Edit scheme',
+      'Add miniatures',
+      'Remove from project',
+    ])
+    items[1]!.command()
+    await flushPromises()
+    expect(api.addMiniatures).toHaveBeenCalledWith(20, 1)
+    items[2]!.command()
+    await lastConfirm().accept()
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/workbench/projects/30'),
+    )
+    items[0]!.command()
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/workbench/schemes/3?kit=20'),
+    )
+    await wrapper.get('[data-test="kit-menu"]').trigger('click')
+  })
+
+  it('without a scheme: create one or use an existing one', async () => {
+    vi.mocked(api.getPaintingView).mockResolvedValue({ ...structuredClone(KIT), scheme: null })
+    vi.mocked(api.createScheme).mockResolvedValue({ ...SCHEME, id: 8 })
+    vi.mocked(api.setKitScheme).mockResolvedValue({} as never)
+    const { wrapper, router } = await mountKit()
+
+    expect(wrapper.find('[data-test="missing"]').exists()).toBe(false)
+    emitFrom(wrapper, '[data-test="use-scheme"]', 'update:modelValue', 3)
+    await flushPromises()
+    expect(api.setKitScheme).toHaveBeenCalledWith(20, 3)
+
+    await wrapper.get('[data-test="create-scheme"]').trigger('click')
+    await flushPromises()
+    expect(api.createScheme).toHaveBeenCalledWith({ catalog_item_id: 9, name: 'Pikeman' })
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/workbench/schemes/8?kit=20'),
+    )
+  })
+
+  it('reports failures and load errors', async () => {
+    vi.mocked(api.setMiniatureStatus).mockRejectedValue(new Error('down'))
+    vi.mocked(collectionApi.uploadPhoto).mockRejectedValue(new Error('down'))
+    vi.mocked(api.getPaintingView).mockResolvedValueOnce({ ...structuredClone(KIT), scheme: null })
+    vi.mocked(api.createScheme).mockRejectedValue(new Error('down'))
+    vi.mocked(api.removeKit).mockRejectedValue(new Error('down'))
+    const { wrapper } = await mountKit()
+
+    await wrapper.get('[data-test="create-scheme"]').trigger('click')
+    await wrapper.get('[data-test="open-status"]').trigger('click')
+    await wrapper.get('[data-test="status-done"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="status-dialog"]').exists()).toBe(true)
+
+    const input = wrapper.get('[data-test="kit-photo-input"]')
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['x'], 'k.jpg')],
+      configurable: true,
+    })
+    await input.trigger('change')
+    await flushPromises()
+
+    vi.mocked(api.getPaintingView).mockRejectedValue(new ApiError(404, 'not_found', ''))
+    const broken = mountWithPlugins(PaintingView, { props: { id: '99' }, global }).wrapper
+    await flushPromises()
+    expect(broken.get('[role="alert"]').text()).toBe("We couldn't find that.")
+  })
+})
+
+describe('SchemeEditorView', () => {
+  async function mountEditor(query = '') {
+    vi.spyOn(client, 'fetchAll').mockResolvedValue([RECIPE])
+    const mounted = mountWithPlugins(SchemeEditorView, { props: { id: '3' }, global })
+    await mounted.router.push(`/workbench/schemes/3${query}`)
+    await flushPromises()
+    return mounted
+  }
+
+  it('lists parts as an indented tree with recipes, and saves the scheme name', async () => {
+    vi.mocked(api.updateScheme).mockResolvedValue(SCHEME)
+    const { wrapper } = await mountEditor('?kit=20')
+
+    const rows = wrapper.findAll('[data-test^="part-row-"]').map((row) => row.text())
+    expect(rows).toEqual(['Pikeman (Whole kit)', 'ArmourBrass armour', 'Cloak', 'Lining'])
+    await wrapper.get('#scheme-name').setValue('Third Cohort v1')
+    await wrapper.get('[data-test="scheme-form"]').trigger('submit')
+    await flushPromises()
+    expect(api.updateScheme).toHaveBeenCalledWith(3, { name: 'Third Cohort v1', notes: null })
+  })
+
+  it('adds, renames, reorders, moves and deletes parts, and assigns recipes', async () => {
+    for (const fn of [api.createPart, api.updatePart] as const)
+      vi.mocked(fn).mockResolvedValue({ id: 1 })
+    vi.mocked(api.deletePart).mockResolvedValue()
+    const { wrapper, router } = await mountEditor()
+    const open = async (id: number) => {
+      await wrapper.get(`[data-test="part-row-${id}"] button`).trigger('click')
+      await flushPromises()
+    }
+
+    await open(102)
+    await wrapper.get('[data-test="add-part"] input').setValue('Trim')
+    await wrapper.get('[data-test="add-part"]').trigger('submit')
+    await flushPromises()
+    expect(api.createPart).toHaveBeenCalledWith({ scheme_id: 3, parent_id: 102, name: 'Trim' })
+
+    await wrapper.get('[data-test="part-panel"] form').trigger('submit')
+    expect(api.updatePart).toHaveBeenCalledWith(102, { name: 'Cloak' })
+
+    emitFrom(wrapper, '[data-test="part-recipe"]', 'update:modelValue', 7)
+    await flushPromises()
+    expect(api.updatePart).toHaveBeenCalledWith(102, { recipe_id: 7 })
+
+    const moveTargets = (
+      wrapper.getComponent('[data-test="move-into"]') as unknown as {
+        props: (name: string) => unknown
+      }
+    ).props('options') as {
+      name: string
+    }[]
+    expect(moveTargets.map((part) => part.name)).toEqual(['Pikeman', 'Armour'])
+    emitFrom(wrapper, '[data-test="move-into"]', 'update:modelValue', 101)
+    await flushPromises()
+    expect(api.updatePart).toHaveBeenCalledWith(102, { parent_id: 101, position: 1 })
+
+    await wrapper.get('[data-test="part-panel"] button[aria-label="Move up"]').trigger('click')
+    await flushPromises()
+    expect(api.updatePart).toHaveBeenCalledWith(102, { position: 1 })
+    expect(api.updatePart).toHaveBeenCalledWith(101, { position: 2 })
+    await wrapper.get('[data-test="part-panel"] button[aria-label="Move down"]').trigger('click')
+
+    await wrapper.get('[data-test="delete-part"]').trigger('click')
+    await lastConfirm().accept()
+    expect(api.deletePart).toHaveBeenCalledWith(102)
+
+    await open(101)
+    await wrapper.get('[data-test="new-recipe-for-part"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/workbench/recipes/new?part=101&scheme=3'),
+    )
+  })
+
+  it('adds photos and places, moves and removes pins for child parts', async () => {
+    vi.mocked(collectionApi.uploadPhoto).mockResolvedValue({} as never)
+    vi.mocked(api.placePin).mockResolvedValue({} as never)
+    vi.mocked(api.deletePin).mockResolvedValue()
+    const { wrapper } = await mountEditor()
+    await wrapper.get('[data-test="part-row-100"] button').trigger('click')
+
+    const targets = wrapper.get('[data-test="pin-targets"]').findAll('button')
+    expect(targets.map((b) => b.text())).toEqual(['1. Armour', '2. Cloak'])
+    expect(wrapper.find('[data-test="remove-pin"]').exists()).toBe(false)
+    await targets[1]!.trigger('click')
+    expect(wrapper.find('[data-test="remove-pin"]').exists()).toBe(false)
+
+    wrapper.getComponent({ name: 'PinEditor' }).vm.$emit('place', { key: 102, x: 0.5, y: 0.6 })
+    await flushPromises()
+    expect(api.placePin).toHaveBeenCalledWith({ photo_id: 1, scheme_part_id: 102, x: 0.5, y: 0.6 })
+
+    wrapper.getComponent({ name: 'PinEditor' }).vm.$emit('select', 101)
+    await flushPromises()
+    await wrapper.get('[data-test="remove-pin"]').trigger('click')
+    await flushPromises()
+    expect(api.deletePin).toHaveBeenCalledWith(1)
+
+    const file = new File(['x'], 'p.jpg')
+    wrapper.getComponent({ name: 'PhotoUploadButton' }).vm.$emit('selected', file)
+    await flushPromises()
+    expect(collectionApi.uploadPhoto).toHaveBeenCalledWith('SchemePart', 100, file)
+
+    await wrapper.get('[data-test="part-row-102"] button').trigger('click')
+    expect(wrapper.get('[data-test="pin-targets"]').text()).toBe('1. Lining')
+  })
+
+  it('reports failures and load errors', async () => {
+    vi.mocked(api.updateScheme).mockRejectedValue(new Error('down'))
+    const { wrapper } = await mountEditor()
+    await wrapper.get('[data-test="scheme-form"]').trigger('submit')
+    await flushPromises()
+
+    vi.mocked(api.getScheme).mockRejectedValue(new ApiError(404, 'not_found', ''))
+    const broken = mountWithPlugins(SchemeEditorView, { props: { id: '9' }, global }).wrapper
+    await flushPromises()
+    expect(broken.get('[role="alert"]').text()).toBe("We couldn't find that.")
+  })
+})
+
+describe('RecipeEditorView', () => {
+  it('builds a recipe with a mix, offers missing paints for the wishlist, and assigns it to the part', async () => {
+    vi.mocked(api.createRecipe).mockResolvedValue({ ...RECIPE, id: 12 })
+    vi.mocked(api.updatePart).mockResolvedValue({ id: 101 })
+    vi.mocked(api.recipeMissingPaints).mockResolvedValue([PAINT])
+    vi.mocked(api.addPaintsToWishlist).mockResolvedValue({ added: 1, already_on_wishlist: 0 })
+    const { wrapper, router } = mountWithPlugins(RecipeEditorView, { global })
+    await router.push('/workbench/recipes/new?part=101&scheme=3&kit=20')
+    await flushPromises()
+
+    await wrapper.get('#recipe-name').setValue('Cape')
+    const pickers = () => wrapper.findAllComponents({ name: 'PaintPicker' })
+    pickers()[0]!.vm.$emit('select', PAINT)
+    pickers()[0]!.vm.$emit('select', { ...PAINT, id: 2, name: 'Coal', owned: null })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Owned ×2')
+    expect(wrapper.text()).toContain('Not owned')
+    expect(wrapper.text()).toContain('Mix in')
+
+    await wrapper.get('[data-test="add-step"]').trigger('click')
+    await wrapper.findAll('[data-test="remove-step"]')[1]!.trigger('click')
+    await wrapper.get('[data-test="recipe-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(api.createRecipe).toHaveBeenCalledWith({
+      name: 'Cape',
+      notes: null,
+      tag_names: [],
+      steps: [
+        {
+          description: null,
+          notes: null,
+          mix_unit: 'drops',
+          paints: [
+            { paint_id: 1, amount: 1 },
+            { paint_id: 2, amount: 1 },
+          ],
+        },
+      ],
+    })
+    expect(api.updatePart).toHaveBeenCalledWith(101, { recipe_id: 12 })
+    expect(lastConfirm().message).toBe(
+      "1 paint in this recipe isn't in your collection. Add it to your wishlist?",
+    )
+    await lastConfirm().accept()
+    expect(api.addPaintsToWishlist).toHaveBeenCalledWith([1])
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/workbench/schemes/3?kit=20'),
+    )
+  })
+
+  it('edits an existing recipe: reorder steps, remove a paint, delete', async () => {
+    vi.mocked(api.updateRecipe).mockResolvedValue(RECIPE)
+    vi.mocked(api.recipeMissingPaints).mockResolvedValue([])
+    vi.mocked(api.deleteRecipe)
+      .mockRejectedValueOnce(new ApiError(422, 'in_use', ''))
+      .mockResolvedValueOnce()
+    const { wrapper, router } = mountWithPlugins(RecipeEditorView, { props: { id: '7' }, global })
+    await flushPromises()
+
+    expect(wrapper.get('h1').text()).toBe('Edit recipe')
+    await wrapper
+      .findAll('[data-test="step"]')[1]!
+      .get('button[aria-label="Move up"]')
+      .trigger('click')
+    await wrapper
+      .findAll('[data-test="step"]')[0]!
+      .get('button[aria-label="Move up"]')
+      .trigger('click')
+    await wrapper
+      .findAll('[data-test="step"]')[1]!
+      .get('button[aria-label="Move down"]')
+      .trigger('click')
+    await wrapper
+      .findAll('[data-test="step"]')[0]!
+      .get('button[aria-label="Remove paint"]')
+      .trigger('click')
+    await wrapper.get('[data-test="recipe-form"]').trigger('submit')
+    await flushPromises()
+    expect(api.updateRecipe).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({
+        steps: [
+          expect.objectContaining({
+            description: 'Highlight mix',
+            mix_unit: null,
+            paints: [{ paint_id: 51, amount: null }],
+          }),
+          expect.objectContaining({ description: 'Base' }),
+        ],
+      }),
+    )
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/workbench/recipes/7'))
+
+    await wrapper.get('[data-test="delete"]').trigger('click')
+    await lastConfirm().accept()
+    await lastConfirm().accept()
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe(
+        '/workbench/recipes?view=recipes'.replace('/recipes?', '?'),
+      ),
+    )
+  })
+
+  it('declining the wishlist still leaves; errors stay on the form', async () => {
+    vi.mocked(api.updateRecipe)
+      .mockRejectedValueOnce(new ApiError(422, 'validation_failed', ''))
+      .mockResolvedValueOnce(RECIPE)
+    vi.mocked(api.recipeMissingPaints).mockResolvedValue([PAINT])
+    const { wrapper, router } = mountWithPlugins(RecipeEditorView, { props: { id: '7' }, global })
+    await flushPromises()
+
+    await wrapper.get('[data-test="recipe-form"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Some fields need fixing.')
+
+    await wrapper.get('[data-test="recipe-form"]').trigger('submit')
+    await flushPromises()
+    await lastConfirm().reject!()
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/workbench/recipes/7'))
+
+    vi.mocked(api.getRecipe).mockRejectedValue(new ApiError(404, 'not_found', ''))
+    const broken = mountWithPlugins(RecipeEditorView, { props: { id: '7' }, global }).wrapper
+    await flushPromises()
+    expect(broken.get('[role="alert"]').text()).toBe("We couldn't find that.")
+  })
+})

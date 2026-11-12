@@ -232,7 +232,8 @@
     "invalid_file": "That file isn't a photo we can use (JPEG, PNG, WebP or HEIC, up to 25 MB).",
     "owned_stock": "Owned paints aren't deleted; set the quantity to 0 instead.",
     "not_on_wishlist": "That paint isn't on your wishlist.",
-    "invalid_csv": "That file can't be imported."
+    "invalid_csv": "That file can't be imported.",
+    "root_part": "The whole-kit part can't be deleted."
   },
   "primevue": {
     "accept": "Yes",
@@ -246,9 +247,33 @@
     "weekHeader": "Wk",
     "firstDayOfWeek": 1,
     "dateFormat": "dd/mm/yy",
-    "dayNames": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-    "dayNamesShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    "dayNamesMin": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+    "dayNames": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday"
+    ],
+    "dayNamesShort": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "dayNamesMin": [
+      "Su",
+      "Mo",
+      "Tu",
+      "We",
+      "Th",
+      "Fr",
+      "Sa"
+    ],
     "monthNames": [
       "January",
       "February",
@@ -429,6 +454,194 @@
       "noRanges": "No ranges",
       "renameTitle": "Rename {name}",
       "deleteConfirm": "Delete “{name}”?"
+    }
+  },
+  "workbench": {
+    "title": "Workbench",
+    "views": {
+      "projects": "Projects",
+      "recipes": "Recipes"
+    },
+    "newProject": "New project",
+    "newRecipe": "New recipe",
+    "filters": {
+      "active": "Active",
+      "planned": "Planned",
+      "done": "Done",
+      "all": "All"
+    },
+    "projectStatus": {
+      "planned": "Planned",
+      "started": "Active",
+      "done": "Done"
+    },
+    "miniaturesCount": "no miniatures | 1 miniature | {count} miniatures",
+    "progress": "{done} / {total} done",
+    "empty": {
+      "projects": {
+        "title": "No projects yet",
+        "description": "Start a project for whatever you're painting next."
+      },
+      "recipes": {
+        "title": "No recipes yet",
+        "description": "A recipe is the colors for one area, reused across schemes."
+      }
+    },
+    "noResults": "Nothing matches.",
+    "searchRecipes": "Search recipes or paints",
+    "project": {
+      "notes": "Notes",
+      "kits": "Kits",
+      "addKits": "Add models",
+      "photos": "Photos",
+      "setCover": "Use as cover",
+      "isCover": "Cover",
+      "noKits": "No kits yet. Add the models you'll paint.",
+      "startedOn": "Started {date}",
+      "paintedIn": "Painted in {days} days",
+      "deleteConfirm": "Delete the project “{name}”?",
+      "deleted": "Project deleted",
+      "kitSummary": "×{count} · {summary}",
+      "allDone": "all done"
+    },
+    "projectForm": {
+      "newTitle": "New project",
+      "editTitle": "Edit project",
+      "name": "Name",
+      "namePlaceholder": "Paint this character, Battlebox, 1000 points…",
+      "notes": "Notes",
+      "status": "Status",
+      "startedAt": "Started on",
+      "finishedAt": "Finished on",
+      "tags": "Tags",
+      "fromBox": "Start from a box (optional)",
+      "fromBoxHint": "Its contents become the kits; the project isn't tied to the box."
+    },
+    "addKit": {
+      "title": "Add models",
+      "model": "Model",
+      "quantity": "How many",
+      "mode": "Paint them",
+      "squad": "As a squad (one card)",
+      "individual": "One card each",
+      "scheme": "Scheme",
+      "noScheme": "Decide later",
+      "add": "Add",
+      "added": "Added {name} ×{count}"
+    },
+    "kit": {
+      "scheme": "Scheme",
+      "noScheme": "No scheme yet",
+      "noSchemeHelp": "A scheme holds the parts of this kit and the recipe for each.",
+      "createScheme": "Create scheme",
+      "chooseScheme": "Use scheme",
+      "editScheme": "Edit scheme",
+      "addMiniatures": "Add miniatures",
+      "addMiniaturesCount": "How many miniatures to add?",
+      "removeKit": "Remove from project",
+      "removeKitConfirm": "Remove {name} from this project?",
+      "removed": "Kit removed",
+      "miniatures": "Miniatures",
+      "selectAll": "Select all",
+      "clearSelection": "Clear",
+      "selected": "{count} selected",
+      "setStatus": "Set status",
+      "statusTitle": "Status for {count} miniatures | Status for 1 miniature | Status for {count} miniatures",
+      "statusChanged": "Status updated",
+      "photo": "Photo",
+      "status": "Status",
+      "parts": "Parts",
+      "missingPaints": "no paints to buy | 1 paint you don't own | {count} paints you don't own",
+      "addMissing": "Add to wishlist",
+      "addedMissing": "Added 1 paint to your wishlist | Added {count} paints to your wishlist",
+      "noRecipe": "No recipe yet",
+      "menu": "More actions",
+      "miniatureDone": "done",
+      "photos": "Kit photos",
+      "alreadyOnWishlist": "These paints are already on your wishlist."
+    },
+    "mix": {
+      "showAs": "Show as",
+      "exactly": "{ratio} exactly",
+      "about": "or about {ratio}",
+      "drops": "{amount} drop | {amount} drops",
+      "mixOf": "Mix:"
+    },
+    "miniature": {
+      "name": "Name",
+      "ownScheme": "Scheme",
+      "sameAsKit": "Same as the kit",
+      "remove": "Remove miniature",
+      "removeConfirm": "Remove {name}? Only miniatures still in the box can be removed.",
+      "history": "History",
+      "historyLine": "{from} → {to}",
+      "photos": "Photos"
+    },
+    "scheme": {
+      "newTitle": "New scheme",
+      "editTitle": "Scheme",
+      "name": "Name",
+      "namePlaceholder": "White Scars, Sergeant variant…",
+      "notes": "Notes",
+      "parts": "Parts",
+      "root": "Whole kit",
+      "addPart": "Add part",
+      "addInside": "Add part inside {name}",
+      "newPartName": "Part name",
+      "newPartPlaceholder": "Armour, Cloak, Base…",
+      "rename": "Rename",
+      "moveInto": "Move into",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "deletePart": "Delete part",
+      "deletePartConfirm": "Delete “{name}” and the parts inside it?",
+      "recipe": "Recipe",
+      "chooseRecipe": "Choose recipe",
+      "createRecipe": "New recipe for this part",
+      "removeRecipe": "Remove recipe",
+      "photos": "Photos",
+      "addPhoto": "Add photo",
+      "pins": "Pins",
+      "pinsHelp": "Choose a part, then tap the photo where it is. Drag a pin to move it.",
+      "noChildren": "Add parts inside this one to pin them on its photo.",
+      "removePin": "Remove pin",
+      "saved": "Scheme saved"
+    },
+    "recipe": {
+      "newTitle": "New recipe",
+      "editTitle": "Edit recipe",
+      "name": "Name",
+      "namePlaceholder": "Pink helmet, Brass armour…",
+      "notes": "Notes",
+      "tags": "Tags",
+      "steps": "Steps",
+      "step": "Step {n}",
+      "description": "Description",
+      "descriptionPlaceholder": "Base, wash, edge highlight…",
+      "addPaint": "Add paint",
+      "searchPaint": "Search your paints",
+      "addStep": "Add step",
+      "removeStep": "Remove step",
+      "removePaint": "Remove paint",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "mixUnit": "Mix in",
+      "units": {
+        "drops": "Drops",
+        "parts": "Parts",
+        "percent": "%"
+      },
+      "amount": "Amount",
+      "owned": "Owned ×{count}",
+      "notOwned": "Not owned",
+      "saved": "Recipe saved",
+      "missingMessage": "1 paint in this recipe isn't in your collection. Add it to your wishlist? | {count} paints in this recipe aren't in your collection. Add them to your wishlist?",
+      "addToWishlist": "Add to wishlist",
+      "notNow": "Not now",
+      "deleteConfirm": "Delete the recipe “{name}”?",
+      "deleted": "Recipe deleted",
+      "noSteps": "No steps yet.",
+      "stepsCount": "no steps | 1 step | {count} steps"
     }
   }
 }

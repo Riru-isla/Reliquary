@@ -1,6 +1,6 @@
 # 03 · Workbench
 
-**Status:** building (phase 03a)
+**Status:** building (phase 03a built 2026-11-12, waiting for the user's review; then 03b)
 **Depends on:** 01 (owned and catalog items), 02 (paints)
 
 ## Purpose
@@ -226,9 +226,44 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 - [x] **Pins on the whole model.** Agreed: every scheme gets an automatic root part (the kit itself). Pins sit on a part's photo and point to child parts, so top-level parts (Rider, Bike, Base) have no photo to be pinned on. Proposal: every scheme gets an automatic root part (the kit itself) whose photo holds the top-level pins.
 
 ## Done when
-- [ ] (PLAN.md Phase 4) I can upload a photo, drop numbered pins, attach a recipe to each, and push the missing paints to my shopping list.
+- [x] (PLAN.md Phase 4) I can upload a photo, drop numbered pins, attach a recipe to each, and push the missing paints to my shopping list.
 - [ ] Plus whatever project features the deep-dive puts in v1.
-- [ ] Vitest for the pin editor.
+- [x] Vitest for the pin editor.
 
 ## Implementation notes
-_To be filled in._
+
+### Phase 03a (built 2026-11-12)
+
+**Small calls made while building** (the spec left them open)
+- Miniatures are created from a kit's quantity; "Add miniatures" (⋯ menu) adds one at a time. A miniature can be removed only while `in_box`, and a kit leaves a project only while all its miniatures are `in_box`; the last miniature removed takes its kit with it.
+- New schemes start empty except for the automatic root part named after the kit (settled). Starting a scheme as a copy is versioning: phase 03b.
+- The painting screen's quick-action bar has Photo and Status; "✎ Note" comes with quick notes in 03b.
+- The Workbench tab has a Projects | Recipes switch (the recipe library). The projects filter (Active/Planned/Done/All) is remembered per device; Active = `started`.
+- "Most recently worked on" is `painting_projects.last_activity_at`, touched by miniature status changes, new kits/miniatures and photos on the project, its kits or miniatures.
+- Scheme parts are hard-deleted with their children and pins (the data model has no `discarded_at` for parts; they are structure, not records I own).
+
+**Backend**
+- Every table of the consolidated data model, including the versioning columns (`family_id` = own id for every first version, `version_number` 1; no locking yet). `Painting::` namespace; `Painting::MINIATURE_STATUSES` is shared with photo stages.
+- Rules as model validations: one root part per scheme, a part's parent in the same scheme and never itself or a descendant (`cycle`), pins only on a photo of the pinned part's parent (`not_on_parent`) with 0–1 coordinates, kit/miniature schemes made for the same model (`wrong_model`), recipes and schemes can't be removed while used (`in_use`).
+- API: `painting_projects` (+ `POST /:id/items` with `mode: squad|individual`, `from_product_id` on create), `project_items/:id` (the painting view: kit, project, scheme tree with recipes/photos/pins, miniatures, photos, other schemes for the model), `POST /project_items/:id/miniatures`, `project_miniatures` (+ `POST /status` bulk with history), `schemes` (+ `missing_paints`), `scheme_parts`, `part_pins` (create = place or move), `recipes` (steps replaced as a whole; `?q=` matches recipe or paint names; `missing_paints`), `POST /paint_stock/wishlist { paint_ids }`. Photos accept `Project`, `ProjectItem`, `SchemePart`, `Miniature` subjects.
+- Demo seed: "Brass Legion starter" (started; Pikemen ×10 with a scheme of 3 parts and recipes, one a mix; a Marshal without scheme; some miniatures primed/done).
+- 242 backend specs, 100% line coverage.
+
+**Frontend**
+- Projects list (cover, miniatures, progress bar, status), project view (progress, discreet "Started …" / "Painted in N days", kit cards with status summaries, "Add models" as a squad or one card each, photos with "use as cover"), project form (start from a box).
+- Painting screen: scheme picker or "Create scheme", missing-paints banner with "Add to wishlist", miniature strip (tap to select, Select all, Edit for one: rename, own scheme, history, remove), parts tree in large text (tap to expand recipe steps; mixes shown in their unit with Drops/Parts/% conversion and "3 : 7 exactly, or about 1 : 2"), photos with numbered pins (tap a pin to open its part), fixed Photo/Status bar, screen kept awake (Wake Lock).
+- Scheme editor: indented parts tree; per part: rename, recipe (pick or "new recipe for this part", which comes back assigned), add part inside, move up/down, move into another part, delete, photos, and the pin editor (choose a child part, tap the photo; drag to move; remove).
+- Recipe editor: steps with description, paints from Paint Vault (owned ×N / not owned), amounts and mix unit when a step has 2+ paints, reorder/remove steps; on save, not-owned paints are offered for the wishlist in one confirmation.
+- `PinEditor` is self-contained with normalized coordinates (Vitest covers placing, dragging, read-only selecting). 191 Vitest tests; Playwright "photo → numbered pins → a recipe on each part → missing paints to the wishlist" on desktop and phone.
+
+**For the user's review (noticed while testing, not changed)**
+- A toast can briefly cover the Photo/Status bar on the painting screen.
+- The missing-paints banner keeps counting paints that are already on the wishlist (still not owned); "Add to wishlist" then says they're already there. It could say "on your wishlist" instead.
+- Not in the UI yet although the API supports them: photos on individual miniatures, notes on parts, tags on schemes/parts, reordering kits in a project.
+
+**Fixed along the way**
+- Playwright's Vite now starts with `--force`, so libraries first used by new screens don't trigger a reload mid-test (the same one-time reload can happen once in development after new screens are added).
+- "1 drops" / "Added 1 paints" pluralized; "Remove pin" only shows when the part has a pin.
+
+### Phase 03b
+Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.

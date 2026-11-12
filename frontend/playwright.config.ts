@@ -67,7 +67,7 @@ export default defineConfig({
       stdout: 'ignore',
     },
     {
-      command: 'npx vite --port 5300 --strictPort',
+      command: 'npx vite --port 5300 --strictPort --force',
       url: 'http://127.0.0.1:5300',
       env: { API_URL: 'http://127.0.0.1:3300', VITE_CACHE_DIR: 'node_modules/.vite-e2e' },
       reuseExistingServer: false,

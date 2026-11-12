@@ -9,16 +9,14 @@ describe('AppNav', () => {
     await router.isReady()
 
     const links = wrapper.findAll('a')
-    expect(links.map((link) => link.text())).toEqual(['Collection', 'Paints', 'More'])
+    expect(links.map((link) => link.text())).toEqual(['Collection', 'Paints', 'Workbench', 'More'])
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/collection',
       '/paints',
+      '/workbench',
       '/more',
     ])
-    expect(TABS.filter((tab) => !tab.enabled).map((tab) => tab.name)).toEqual([
-      'workbench',
-      'assistant',
-    ])
+    expect(TABS.filter((tab) => !tab.enabled).map((tab) => tab.name)).toEqual(['assistant'])
   })
 
   it('labels the navigation and marks the active tab', async () => {
