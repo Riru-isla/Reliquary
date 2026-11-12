@@ -1,6 +1,6 @@
 # 03 · Workbench
 
-**Status:** ready (spec agreed 2026-11-10; build after 01 and 02)
+**Status:** building (phase 03a)
 **Depends on:** 01 (owned and catalog items), 02 (paints)
 
 ## Purpose
@@ -221,9 +221,9 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 ## Open questions (screens)
 - [ ] Can a miniature be moved out of a squad card into its own card later (or the reverse)? Default if undecided: not in v1.
 
-## To discuss before building (raised 2026-11-11, the user wants to settle these when 03 comes up)
-- [ ] **v1 scope and build order.** "Done when" defers to "whatever the deep-dive puts in v1", and quick notes are "implementation later" in one place but fully specified elsewhere. Proposal: everything in this doc is v1, built in two passes. 03a: projects, kits, miniatures and status history, schemes with the parts tree and pins, recipes with steps and mixes, missing paints → wishlist, the painting screen. 03b: versioning (locking, adoption, family views), duplicate detection, inherited-tag search, quick notes and the inbox. Versioning columns exist from 03a.
-- [ ] **Pins on the whole model.** Pins sit on a part's photo and point to child parts, so top-level parts (Rider, Bike, Base) have no photo to be pinned on. Proposal: every scheme gets an automatic root part (the kit itself) whose photo holds the top-level pins.
+## Settled before building (2026-11-12)
+- [x] **v1 scope and build order.** Agreed: everything in this doc is v1, built in two phases, 03a first; the user reviews 03a and proposes changes before 03b. "Done when" defers to "whatever the deep-dive puts in v1", and quick notes are "implementation later" in one place but fully specified elsewhere. Proposal: everything in this doc is v1, built in two passes. 03a: projects, kits, miniatures and status history, schemes with the parts tree and pins, recipes with steps and mixes, missing paints → wishlist, the painting screen. 03b: versioning (locking, adoption, family views), duplicate detection, inherited-tag search, quick notes and the inbox. Versioning columns exist from 03a.
+- [x] **Pins on the whole model.** Agreed: every scheme gets an automatic root part (the kit itself). Pins sit on a part's photo and point to child parts, so top-level parts (Rider, Bike, Base) have no photo to be pinned on. Proposal: every scheme gets an automatic root part (the kit itself) whose photo holds the top-level pins.
 
 ## Done when
 - [ ] (PLAN.md Phase 4) I can upload a photo, drop numbered pins, attach a recipe to each, and push the missing paints to my shopping list.

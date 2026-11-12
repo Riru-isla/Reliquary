@@ -1,6 +1,6 @@
 # 00 · Foundation
 
-**Status:** building (all checks pass except CI, which needs the first push; see Implementation notes)
+**Status:** done
 **Depends on:** —
 
 ## Purpose
@@ -96,7 +96,7 @@ None. All resolved on 2026-11-07.
 - [x] A request spec proves account A cannot read account B's data.
 - [x] The PWA manifest is valid (Chrome DevTools › Application › Manifest shows no installability errors; Lighthouse no longer has this check).
 - [x] Backend line coverage is 100%, and the suite fails below it.
-- [ ] CI is green on both jobs.
+- [x] CI is green on both jobs.
 - [x] The root README explains setup and the common commands.
 
 ## Implementation notes
@@ -140,6 +140,8 @@ Built on 2026-11-11.
 - Published on the tailnet at `https://rirus-macbook-pro.sparidae-decibel.ts.net:8443` (`tailscale serve`); Vite listens on 127.0.0.1 and accepts `*.ts.net` hosts, Rails allows them in development. A separate `reliquary.<tailnet>.ts.net` name needs Tailscale Services and a tagged Mac; postponed until the user is at home.
 - `gssencmode: disable` in `database.yml`: Solid Queue's forked worker and dispatcher had been crashing on macOS since this module was built (see module 01 notes).
 
+**CI (2026-11-12)**
+- First push by the user; GitHub Actions run 43257223003 green on both jobs (backend 2m04s, frontend 1m15s). Actions bumped to `checkout@v7` / `setup-node@v7` afterwards (v4 ran on a deprecated Node 20).
+
 **Follow-ups**
-- Push to GitHub to run CI the first time, then tick the CI check and set this module to `done`.
 - The Vue DevTools button shows at the bottom of the screen in development and overlaps the tab bar on phone sizes. It's dev-only; remove `vueDevTools()` from `vite.config.ts` if it gets in the way.
