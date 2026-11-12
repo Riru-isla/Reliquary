@@ -1,6 +1,6 @@
 # 01 · Collection
 
-**Status:** building (all checks pass except "Photo upload works from a phone", which needs a real phone; see Implementation notes)
+**Status:** done
 **Depends on:** 00
 
 ## Purpose
@@ -123,7 +123,7 @@ None. All resolved on 2026-11-10.
 - [x] I can create a game, faction and subfaction in one form, assign them to a model, and filter by each level.
 - [x] A faction from another game cannot be assigned to a model (validation error).
 - [x] Removing some or all of a purchase asks for a quantity and an optional reason, lowers the total, and writes an audit row.
-- [ ] Photo upload works from a phone.
+- [x] Photo upload works from a phone.
 - [x] Model specs for the snapshot rule, the faction/game rules and completeness. Request specs for every endpoint, including cross-account attempts.
 - [x] Playwright: "add a box by hand".
 
@@ -154,7 +154,9 @@ Built on 2026-11-12.
 - The Games & factions form couldn't create anything while no games existed; the filter panel's game list was empty because nothing loaded it; the filter count badge never showed. All fixed, with tests.
 - The login rate limit is now `config.x.login_attempts_per_3_minutes` (10; 100 in development, so repeated end-to-end runs don't lock the demo user out).
 
+**Phone check (2026-11-12)**
+- The user took a photo from an iPhone through Tailscale (model "Bell Ringer"): the camera opened directly, the photo was stored as a 3024×4032 JPEG with no metadata left, and the stub turned `reviewed`. `taken_at` is empty because iOS Safari removes EXIF from direct camera captures; the upload time is kept in `created_at`.
+
 **Follow-ups**
-- Check "Photo upload works from a phone" on a real phone through Tailscale (https://rirus-macbook-pro.sparidae-decibel.ts.net:8443 while `bin/dev` runs).
 - The end-to-end tests and my walk-throughs added synthetic data to the **demo** account in the development database (names starting with "E2E", "Explore", "Rider/Banner/Game/Faction/Sub" plus a number). Your own account is untouched.
 - PrimeVue's +/− quantity buttons are hidden from screen readers by design; the number field itself is the accessible control.
