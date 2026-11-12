@@ -19,7 +19,7 @@ Everything the other modules stand on: dev environment, login, account scoping, 
 - Install PostgreSQL 18, pgvector and libvips (Homebrew). Postgres 18 runs on **port 5433**, next to the existing Postgres 14 on 5432, which holds other projects' databases and must not be touched.
 - Backend gems listed in PLAN.md: `rspec-rails`, `factory_bot_rails`, `webmock`, `simplecov`, `neighbor`, `ruby_llm`. Add `ruby_llm` and `neighbor` now, unused until modules 04 and 05.
 - Enable the `vector` and `pg_trgm` extensions in a reversible migration.
-- `bin/dev` at the repo root starts Rails (3000), Vite (5173) and the Solid Queue worker together.
+- `bin/dev` at the repo root starts Rails (3200), Vite (5200) and the Solid Queue worker together.
 - The Vite dev server proxies `/api` to Rails, so the browser only ever sees one origin.
 
 ### Auth and accounts
@@ -91,7 +91,7 @@ Approved, so no need to ask again. Anything else still needs asking (PLAN.md sec
 None. All resolved on 2026-11-07.
 
 ## Done when
-- [x] `bin/dev` starts everything. Opening `http://localhost:5173` shows the login screen.
+- [x] `bin/dev` starts everything. Opening `http://localhost:5200` shows the login screen.
 - [x] I can log in with a user created by the rake task, see the app shell with an empty Collection page, and log out.
 - [x] A request spec proves account A cannot read account B's data.
 - [x] The PWA manifest is valid (Chrome DevTools › Application › Manifest shows no installability errors; Lighthouse no longer has this check).

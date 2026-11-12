@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Starts Rails (3000), the Solid Queue worker and Vite (5173) together.
-# Open http://localhost:5173; Vite proxies /api to Rails. Ctrl-C stops everything.
+# Starts Rails (3200), the Solid Queue worker and Vite (5200) together.
+# Open http://localhost:5200; Vite proxies /api to Rails. Ctrl-C stops everything.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,7 +14,7 @@ run() {
   (cd "$ROOT/$dir" && exec "$@") 2>&1 | sed -u "s/^/[$name] /" &
 }
 
-run rails backend bin/rails server -p 3000
+run rails backend bin/rails server -p 3200
 run jobs backend bin/jobs
 run vite frontend npm run dev
 

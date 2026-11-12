@@ -50,8 +50,8 @@ The seed creates a **demo** login only (`demo@example.com` / `reliquary-demo`).
 bin/dev
 ```
 
-Starts Rails (port 3000), the Solid Queue worker and Vite (port 5173) together. Open
-<http://localhost:5173>. Vite proxies `/api` to Rails, so the browser only ever sees one
+Starts Rails (port 3200), the Solid Queue worker and Vite (port 5200) together. Open
+<http://localhost:5200>. Vite proxies `/api` to Rails, so the browser only ever sees one
 origin. Ctrl-C stops everything.
 
 ## Tests and checks
@@ -79,7 +79,7 @@ PWA installability check (Chrome's own check, same as DevTools â€º Application â
 
 ```sh
 npm run build-only && npm run preview &
-PWA_BASE_URL=http://localhost:4173 npx playwright test --project=desktop
+PWA_BASE_URL=http://localhost:4200 npx playwright test --project=desktop
 ```
 
 CI (GitHub Actions, `.github/workflows/ci.yml`) runs RSpec with the coverage gate, RuboCop and
