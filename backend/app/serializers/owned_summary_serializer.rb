@@ -8,7 +8,8 @@ module OwnedSummarySerializer
       game: ReferenceSerializer.call(item.game),
       faction: ReferenceSerializer.call(item.faction),
       subfaction: ReferenceSerializer.call(item.subfaction),
-      owned_total: item.owned_total_sum.to_i
+      owned_total: item.owned_total_sum.to_i,
+      thumbnail_url: PhotoSerializer.thumb_url(item.photos.first)
     }
   end
 end

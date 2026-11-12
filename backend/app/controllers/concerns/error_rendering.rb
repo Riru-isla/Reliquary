@@ -13,6 +13,10 @@ module ErrorRendering
       render_validation_errors(error.record)
     end
 
+    rescue_from ActionController::BadRequest do
+      render_error(:bad_request, status: :bad_request)
+    end
+
     rescue_from ActionController::ParameterMissing do |error|
       render_error(:bad_request, status: :bad_request, details: { param: error.param })
     end

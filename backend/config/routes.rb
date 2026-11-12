@@ -18,6 +18,7 @@ Rails.application.routes.draw do
         post :remove, on: :member
       end
       get "owned_summary", to: "owned_summary#index"
+      resources :photos, only: %i[show create update destroy]
 
       # Unknown API paths get the standard JSON error instead of an HTML page.
       match "*unmatched", to: "base#route_not_found", via: :all

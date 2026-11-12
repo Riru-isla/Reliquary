@@ -13,7 +13,7 @@ module Api
         owned_ids = Current.account.owned_items.kept.select(:catalog_item_id)
         scope = Current.account.catalog_items.kept.where(id: owned_ids)
                        .select("catalog_items.*", TOTAL_SQL)
-                       .includes(:game, :faction, :subfaction).ordered
+                       .includes(:game, :faction, :subfaction, photos: { file_attachment: :blob }).ordered
         render_page(apply_catalog_filters(scope), OwnedSummarySerializer)
       end
     end

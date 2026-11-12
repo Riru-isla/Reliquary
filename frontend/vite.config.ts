@@ -7,10 +7,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 import { THEME_COLOR } from './src/theme/preset.ts'
 
-// The browser only ever talks to one origin: /api goes to Rails (dev and preview).
-const apiProxy = {
-  '/api': { target: process.env.API_URL ?? 'http://127.0.0.1:3200', changeOrigin: false },
-}
+// The browser only ever talks to one origin: /api and the photo files
+// (/rails/active_storage) go to Rails, in dev and preview.
+const railsTarget = { target: process.env.API_URL ?? 'http://127.0.0.1:3200', changeOrigin: false }
+const apiProxy = { '/api': railsTarget, '/rails/active_storage': railsTarget }
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -43,7 +43,7 @@ export default defineConfig({
       workbox: {
         // Precache the app shell only. API data is never cached (offline data is postponed).
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/up$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/rails\//, /^\/up$/],
       },
     }),
   ],
