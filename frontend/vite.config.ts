@@ -9,7 +9,7 @@ import { THEME_COLOR } from './src/theme/preset.ts'
 
 // The browser only ever talks to one origin: /api goes to Rails (dev and preview).
 const apiProxy = {
-  '/api': { target: process.env.API_URL ?? 'http://localhost:3200', changeOrigin: false },
+  '/api': { target: process.env.API_URL ?? 'http://127.0.0.1:3200', changeOrigin: false },
 }
 
 // https://vite.dev/config/
@@ -52,6 +52,14 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  server: { port: 5200, strictPort: true, proxy: apiProxy },
-  preview: { port: 4200, strictPort: true, proxy: apiProxy },
+  // 127.0.0.1 so `tailscale serve` can reach it; *.ts.net so Vite accepts requests
+  // that arrive through Tailscale (https://<mac>.<tailnet>.ts.net:8443, see README).
+  server: {
+    host: '127.0.0.1',
+    port: 5200,
+    strictPort: true,
+    allowedHosts: ['.ts.net'],
+    proxy: apiProxy,
+  },
+  preview: { host: '127.0.0.1', port: 4200, strictPort: true, proxy: apiProxy },
 })

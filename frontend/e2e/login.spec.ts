@@ -39,8 +39,10 @@ test('login, see the empty collection, and log out', async ({ page }) => {
 
 test('the PWA is installable', async ({ page, browserName }) => {
   // Needs a production build with its service worker: `npm run build-only && npm run preview`.
+  /* eslint-disable playwright/no-skipped-test -- runs only against a production build, on Chromium */
   test.skip(!process.env.PWA_BASE_URL, 'Set PWA_BASE_URL to the vite preview URL')
   test.skip(browserName !== 'chromium', 'Installability is checked through Chrome DevTools')
+  /* eslint-enable playwright/no-skipped-test */
 
   await page.goto(`${process.env.PWA_BASE_URL}/login`)
   const manifest = await (

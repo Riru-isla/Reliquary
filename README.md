@@ -54,6 +54,22 @@ Starts Rails (port 3200), the Solid Queue worker and Vite (port 5200) together. 
 <http://localhost:5200>. Vite proxies `/api` to Rails, so the browser only ever sees one
 origin. Ctrl-C stops everything.
 
+### From other devices (Tailscale)
+
+Reliquary is published on the tailnet at
+**https://rirus-macbook-pro.sparidae-decibel.ts.net:8443** (tailnet only). It works while
+`bin/dev` is running. Port 443 on the same name is the **buckets** app, which is not affected.
+
+```sh
+tailscale serve --bg --https=8443 http://127.0.0.1:5200   # set up once; Tailscale remembers it
+tailscale serve status                                      # see what is published
+tailscale serve --https=8443 off                            # stop publishing Reliquary
+```
+
+Vite listens on `127.0.0.1` and accepts `*.ts.net` hosts; Rails allows `*.ts.net` in
+development only. A separate `reliquary.<tailnet>.ts.net` name was considered (Tailscale
+Services) but needs the Mac to be a tagged device, which is better done in person.
+
 ## Tests and checks
 
 Backend (`cd backend`):

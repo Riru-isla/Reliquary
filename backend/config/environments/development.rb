@@ -53,6 +53,10 @@ Rails.application.configure do
   # Highlight code that enqueued background job in logs.
   config.active_job.verbose_enqueue_logs = true
 
+  # Allow requests through Tailscale (https://<mac>.<tailnet>.ts.net:8443, see README).
+  # Vite forwards the original Host header, so Rails sees the tailnet name.
+  config.hosts << /.+\.ts\.net/ # any tailnet name (".ts.net" would match only one subdomain level)
+
   # Run jobs through Solid Queue, like production (the worker starts with bin/dev).
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = { database: { writing: :queue } }
