@@ -1,6 +1,6 @@
 # 02 · Paint Vault
 
-**Status:** ready (spec agreed 2026-11-11)
+**Status:** building
 **Depends on:** 00
 
 ## Purpose
@@ -37,6 +37,10 @@ The earlier SwiftUI/SwiftData app this module replaces (the folder is named `Pri
 10. **No reset features** (the iOS app's were only for testing imports).
 11. **Paints only in v1.** Brushes, glue, primers, tools and other supplies come later (module 99).
 
+**2026-11-12**
+12. **The range is optional.** A paint can have just a brand (shown as "Vallejo" instead of "Vallejo › Game Color"), so rows of old CSV files with an empty range are imported, not lost. Identity becomes brand + range-or-none + code (or name when there is no code).
+13. **CSV parsing uses Ruby's `csv` gem** (approved; a bundled gem since Ruby 3.4).
+
 ## Data model
 All tables have `account_id` and timestamps. Namespaced `Painting::` in code.
 
@@ -45,7 +49,7 @@ All tables have `account_id` and timestamps. Namespaced `Painting::` in code.
 | `paint_brands` | `name`, `discarded_at` | Unique name per account |
 | `paint_ranges` | `paint_brand_id`, `name`, `discarded_at` | Unique name per brand |
 | `paint_types` | `name`, `discarded_at` | Unique name per account |
-| `paints` | `paint_brand_id`, `paint_range_id`, `paint_type_id` (nullable), `manufacturer_code` (nullable), `name`, `barcode` (nullable), `hex` (nullable), `discarded_at` | Unique identity, see decision 2 |
+| `paints` | `paint_brand_id`, `paint_range_id` (nullable, decision 12), `paint_type_id` (nullable), `manufacturer_code` (nullable), `name`, `barcode` (nullable), `hex` (nullable), `discarded_at` | Unique identity, see decision 2 |
 | `paint_stock` | `paint_id`, `state` (`owned`/`wishlist`), `quantity`, `notes` | Unique (`paint_id`, `state`). Removing a paint from the wishlist deletes its row; owned quantity can go to 0 |
 | `paint_imports` | `filename`, `rows_total`, `paints_created`, `paints_updated`, `owned_set`, `row_errors` (jsonb), `created_at` | Import history and report (`errors` is reserved by Active Record) |
 

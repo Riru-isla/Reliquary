@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_090400) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -123,6 +123,89 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_090400) do
     t.index ["catalog_item_id"], name: "index_owned_items_on_catalog_item_id"
     t.index ["product_id"], name: "index_owned_items_on_product_id"
     t.check_constraint "quantity > 0", name: "owned_items_quantity_positive"
+  end
+
+  create_table "paint_brands", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", null: false
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_paint_brands_on_account_and_name", unique: true, where: "(discarded_at IS NULL)"
+    t.index ["account_id"], name: "index_paint_brands_on_account_id"
+  end
+
+  create_table "paint_imports", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "filename", null: false
+    t.integer "rows_total", default: 0, null: false
+    t.integer "paints_created", default: 0, null: false
+    t.integer "paints_updated", default: 0, null: false
+    t.integer "owned_set", default: 0, null: false
+    t.jsonb "row_errors", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_paint_imports_on_account_id"
+  end
+
+  create_table "paint_ranges", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "paint_brand_id", null: false
+    t.string "name", null: false
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "paint_brand_id, lower((name)::text)", name: "index_paint_ranges_on_brand_and_name", unique: true, where: "(discarded_at IS NULL)"
+    t.index ["account_id"], name: "index_paint_ranges_on_account_id"
+    t.index ["paint_brand_id"], name: "index_paint_ranges_on_paint_brand_id"
+  end
+
+  create_table "paint_stock", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "paint_id", null: false
+    t.string "state", null: false
+    t.integer "quantity", default: 1, null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_paint_stock_on_account_id"
+    t.index ["paint_id", "state"], name: "index_paint_stock_on_paint_id_and_state", unique: true
+    t.index ["paint_id"], name: "index_paint_stock_on_paint_id"
+    t.check_constraint "quantity >= 0", name: "paint_stock_quantity_not_negative"
+    t.check_constraint "state::text = ANY (ARRAY['owned'::character varying, 'wishlist'::character varying]::text[])", name: "paint_stock_state"
+  end
+
+  create_table "paint_types", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", null: false
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_paint_types_on_account_and_name", unique: true, where: "(discarded_at IS NULL)"
+    t.index ["account_id"], name: "index_paint_types_on_account_id"
+  end
+
+  create_table "paints", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "paint_brand_id", null: false
+    t.bigint "paint_range_id"
+    t.bigint "paint_type_id"
+    t.string "manufacturer_code"
+    t.string "name", null: false
+    t.string "barcode"
+    t.string "hex"
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "paint_brand_id, COALESCE(paint_range_id, (0)::bigint), lower((name)::text)", name: "index_paints_identity_by_name", unique: true, where: "((manufacturer_code IS NULL) AND (discarded_at IS NULL))"
+    t.index "paint_brand_id, COALESCE(paint_range_id, (0)::bigint), manufacturer_code", name: "index_paints_identity_by_code", unique: true, where: "((manufacturer_code IS NOT NULL) AND (discarded_at IS NULL))"
+    t.index ["account_id"], name: "index_paints_on_account_id"
+    t.index ["manufacturer_code"], name: "index_paints_on_manufacturer_code"
+    t.index ["name"], name: "index_paints_on_name_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["paint_brand_id"], name: "index_paints_on_paint_brand_id"
+    t.index ["paint_range_id"], name: "index_paints_on_paint_range_id"
+    t.index ["paint_type_id"], name: "index_paints_on_paint_type_id"
+    t.check_constraint "hex IS NULL OR hex::text ~ '^#[0-9A-F]{6}$'::text", name: "paints_hex_format"
   end
 
   create_table "photo_links", force: :cascade do |t|
@@ -245,6 +328,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_090400) do
   add_foreign_key "owned_items", "accounts"
   add_foreign_key "owned_items", "catalog_items"
   add_foreign_key "owned_items", "products"
+  add_foreign_key "paint_brands", "accounts"
+  add_foreign_key "paint_imports", "accounts"
+  add_foreign_key "paint_ranges", "accounts"
+  add_foreign_key "paint_ranges", "paint_brands"
+  add_foreign_key "paint_stock", "accounts"
+  add_foreign_key "paint_stock", "paints"
+  add_foreign_key "paint_types", "accounts"
+  add_foreign_key "paints", "accounts"
+  add_foreign_key "paints", "paint_brands"
+  add_foreign_key "paints", "paint_ranges"
+  add_foreign_key "paints", "paint_types"
   add_foreign_key "photo_links", "accounts"
   add_foreign_key "photo_links", "photos"
   add_foreign_key "photos", "accounts"

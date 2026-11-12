@@ -20,6 +20,13 @@ Rails.application.routes.draw do
       get "owned_summary", to: "owned_summary#index"
       resources :photos, only: %i[show create update destroy]
 
+      # 02 Paint Vault
+      resources :paint_brands, :paint_ranges, :paint_types, only: %i[index create update destroy]
+      resources :paints, except: %i[new edit]
+      resources :paint_stock, only: %i[index create update destroy] do
+        post :bought, on: :member
+      end
+
       # Unknown API paths get the standard JSON error instead of an HTML page.
       match "*unmatched", to: "base#route_not_found", via: :all
     end

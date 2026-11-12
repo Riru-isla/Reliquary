@@ -7,3 +7,4 @@ en:
       in_use: "is still in use"
       wrong_game: "belongs to a different game"
       wrong_faction: "belongs to a different faction"
+      wrong_brand: "belongs to a different brand"

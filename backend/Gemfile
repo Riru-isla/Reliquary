@@ -10,6 +10,9 @@ gem "pagy", "~> 43.8"
 # pgvector support for Active Record (embeddings, module 05)
 gem "neighbor", "~> 1.2"
 
+# CSV import of paints (module 02); a bundled gem since Ruby 3.4
+gem "csv", "~> 3.3"
+
 # LLM access, provider-agnostic (assistant, module 04)
 gem "ruby_llm", "~> 2.2"
 

@@ -16,6 +16,14 @@ class Account < ApplicationRecord
     has_many :taggings
     has_many :photos
     has_many :photo_links
+
+    # 02 Paint Vault
+    has_many :paint_brands, class_name: "Painting::Brand"
+    has_many :paint_ranges, class_name: "Painting::PaintRange"
+    has_many :paint_types, class_name: "Painting::PaintType"
+    has_many :paints, class_name: "Painting::Paint"
+    has_many :paint_stocks, class_name: "Painting::Stock"
+    has_many :paint_imports, class_name: "Painting::Import"
   end
 
   validates :name, presence: true
