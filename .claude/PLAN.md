@@ -292,6 +292,7 @@ Each phase ends with passing tests on both sides and a short note in the README 
 
 **General**
 - Seeds and fixtures use synthetic names and no real personal data.
+- **Tests never touch development data** (2026-11-12): RSpec uses `reliquary_test`; Playwright runs on its own stack (`bin/e2e-server`, database `reliquary_e2e` rebuilt every run, ports 3300/5300).
 
 ---
 

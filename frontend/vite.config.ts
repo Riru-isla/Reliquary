@@ -57,6 +57,8 @@ export default defineConfig({
   // Scan every source file at startup, so libraries used only by lazy-loaded
   // screens are prepared up front. Otherwise Vite discovers them on first visit
   // and reloads the page, wiping whatever was being typed (dev only).
+  // Playwright's own Vite (port 5300) keeps a separate cache from the dev server's.
+  cacheDir: process.env.VITE_CACHE_DIR ?? 'node_modules/.vite',
   optimizeDeps: { entries: ['index.html', 'src/**/*.{vue,ts}', '!src/**/__tests__/**'] },
   server: {
     host: '127.0.0.1',

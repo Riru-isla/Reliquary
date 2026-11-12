@@ -34,7 +34,7 @@ export default defineConfig({
     /* Maximum time each action such as `click()` can take. Defaults to 0 (no limit). */
     actionTimeout: 0,
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: process.env.CI ? 'http://127.0.0.1:4200' : 'http://127.0.0.1:5200',
+    baseURL: 'http://127.0.0.1:5300',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -53,15 +53,24 @@ export default defineConfig({
   /* Folder for test artifacts such as screenshots, videos, traces, etc. */
   // outputDir: 'test-results/',
 
-  /* Run your local dev server before starting the tests */
-  webServer: {
-    /**
-     * Use the dev server by default for faster feedback loop.
-     * Use the preview server on CI for more realistic testing.
-     * Playwright will re-use the local server if there is already a dev-server running.
-     */
-    command: process.env.CI ? 'npm run preview' : 'npm run dev',
-    port: process.env.CI ? 4200 : 5200,
-    reuseExistingServer: !process.env.CI,
-  },
+  /*
+   * Playwright runs its own stack, never the dev server: Rails on 3300 with the
+   * reliquary_e2e database (rebuilt and seeded on every run by bin/e2e-server),
+   * and Vite on 5300 pointing at it. Development data is never touched.
+   */
+  webServer: [
+    {
+      command: '../bin/e2e-server',
+      url: 'http://127.0.0.1:3300/up',
+      timeout: 120 * 1000,
+      reuseExistingServer: false,
+      stdout: 'ignore',
+    },
+    {
+      command: 'npx vite --port 5300 --strictPort',
+      url: 'http://127.0.0.1:5300',
+      env: { API_URL: 'http://127.0.0.1:3300', VITE_CACHE_DIR: 'node_modules/.vite-e2e' },
+      reuseExistingServer: false,
+    },
+  ],
 })

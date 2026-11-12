@@ -28,13 +28,15 @@ default: &default
   gssencmode: disable
 
 
+# DATABASE_NAME is overridden only by bin/e2e-server (Playwright's own database,
+# reliquary_e2e), so end-to-end tests never touch development data.
 development:
   primary:
     <<: *default
-    database: reliquary_development
+    database: <%= ENV.fetch("DATABASE_NAME") { "reliquary_development" } %>
   queue:
     <<: *default
-    database: reliquary_development_queue
+    database: <%= ENV.fetch("DATABASE_NAME") { "reliquary_development" } %>_queue
     migrations_paths: db/queue_migrate
 
   # The specified database role being used to connect to PostgreSQL.

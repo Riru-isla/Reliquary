@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Backend for the Playwright tests (started by frontend/playwright.config.ts).
+# It has its own database (reliquary_e2e + reliquary_e2e_queue), its own photo
+# folder (backend/tmp/e2e-storage) and its own port (3300), rebuilt on every run,
+# so end-to-end tests never touch development data.
+set -euo pipefail
+
+cd "$(dirname "$0")/../backend"
+
+export DATABASE_NAME=reliquary_e2e
+export STORAGE_DIR=tmp/e2e-storage
+# In development, Rails' db tasks also act on the test database unless told not to.
+export SKIP_TEST_DATABASE=true
+
+# Belt and braces: never drop anything that isn't the e2e database.
+[[ "$DATABASE_NAME" == *_e2e ]] || { echo "e2e-server: refusing to reset $DATABASE_NAME" >&2; exit 1; }
+
+rm -rf "$STORAGE_DIR"
+bin/rails db:drop db:create db:schema:load db:seed   # fresh database with the demo login and collection
+exec bin/rails server -p 3300 -P tmp/pids/e2e-server.pid

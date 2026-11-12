@@ -57,7 +57,6 @@ bin/rails reliquary:demo_reset   # development only: clear the demo collection a
 ```
 
 The reset touches only the demo account's collection, never its login or other accounts.
-End-to-end tests add data to the demo account (names starting with "E2E"); reset to tidy up.
 The data lives in `backend/lib/reliquary/demo_seed.rb`.
 
 ## Running
@@ -104,7 +103,7 @@ npm run test:unit          # Vitest, watch mode (test:unit:ci runs once)
 npm run type-check
 npm run lint               # oxlint + ESLint, with --fix (lint:ci: no fixing)
 npm run build              # type-check + production build (PWA service worker included)
-npx playwright test        # end-to-end, needs `bin/dev` running and the demo seed
+npx playwright test        # end-to-end, on its own stack (see below)
 ```
 
 PWA installability check (Chrome's own check, same as DevTools › Application › Manifest):
@@ -113,6 +112,14 @@ PWA installability check (Chrome's own check, same as DevTools › Application �
 npm run build-only && npm run preview &
 PWA_BASE_URL=http://localhost:4200 npx playwright test --project=desktop
 ```
+
+### Test data never touches development data
+
+- **RSpec** uses the `reliquary_test` database, and each spec rolls back its changes.
+- **Playwright** starts its own stack (`bin/e2e-server`): Rails on port 3300 with the
+  `reliquary_e2e` database, rebuilt and seeded with the demo collection on every run, photos
+  in `backend/tmp/e2e-storage`, and Vite on port 5300. It doesn't need `bin/dev`, and running
+  it never changes your development data.
 
 CI (GitHub Actions, `.github/workflows/ci.yml`) runs RSpec with the coverage gate, RuboCop and
 Brakeman for the backend; type-check, lint, Vitest and the build for the frontend.
