@@ -158,5 +158,5 @@ Built on 2026-11-12.
 - The user took a photo from an iPhone through Tailscale (model "Bell Ringer"): the camera opened directly, the photo was stored as a 3024×4032 JPEG with no metadata left, and the stub turned `reviewed`. `taken_at` is empty because iOS Safari removes EXIF from direct camera captures; the upload time is kept in `created_at`.
 
 **Follow-ups**
-- The end-to-end tests and my walk-throughs added synthetic data to the **demo** account in the development database (names starting with "E2E", "Explore", "Rider/Banner/Game/Faction/Sub" plus a number). Your own account is untouched.
+- (Resolved 2026-11-12) Early test runs left synthetic data in the demo account; it was cleared with `reliquary:demo_reset`, and Playwright now runs on its own database (`bin/e2e-server`), so this can't happen again.
 - PrimeVue's +/− quantity buttons are hidden from screen readers by design; the number field itself is the accessible control.
