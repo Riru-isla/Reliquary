@@ -27,10 +27,22 @@ RSpec.describe Reliquary::DemoSeed do
     expect(output.string).to include("Demo collection created.", "Demo login: demo@example.com")
   end
 
+  it "adds invented paints: owned, wishlisted, and one both owned and wishlisted" do
+    account = run
+
+    expect(account.paint_brands.pluck(:name)).to contain_exactly("Acme Paints", "Northwind Hobby", "Kestrel Colour")
+    expect(account.paints.count).to eq(described_class::PAINTS.size)
+    expect(account.paints.find_by!(name: "Parchment")).to have_attributes(range: nil, manufacturer_code: nil)
+    expect(account.paints.by_state("owned").count).to eq(8)
+    expect(account.paints.by_state("wishlist").count).to eq(5)
+    expect(account.paints.by_state("owned").by_state("wishlist").pluck(:name)).to eq([ "Ember Red" ])
+    expect(output.string).to include("Demo paints created.")
+  end
+
   it "can run again without duplicating anything" do
     run
-    expect { run }.not_to change { [ Account.count, User.count, CatalogItem.count, OwnedItem.count, Photo.count ] }
-    expect(output.string).to include("already present")
+    expect { run }.not_to change { [ Account.count, User.count, CatalogItem.count, OwnedItem.count, Photo.count, Painting::Paint.count ] }
+    expect(output.string).to include("Demo collection already present", "Demo paints already present")
   end
 
   it "uses the existing demo account and login when they exist" do
@@ -52,6 +64,7 @@ RSpec.describe Reliquary::DemoSeed do
 
       expect(account.catalog_items.pluck(:name)).not_to include("E2E leftover")
       expect(account.catalog_items.count).to eq(described_class::MODELS.size)
+      expect(account.paints.count).to eq(described_class::PAINTS.size)
       expect(account.users.count).to eq(1)
       expect(other.reload).to be_persisted
       expect(output.string).to include("Demo collection cleared.")

@@ -26,6 +26,9 @@ Rails.application.routes.draw do
       resources :paint_stock, only: %i[index create update destroy] do
         post :bought, on: :member
       end
+      resources :paint_imports, only: %i[index create] do
+        get :sample, on: :collection
+      end
 
       # Unknown API paths get the standard JSON error instead of an HTML page.
       match "*unmatched", to: "base#route_not_found", via: :all

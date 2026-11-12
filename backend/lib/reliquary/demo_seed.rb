@@ -64,6 +64,25 @@ module Reliquary
       "Grave Choir Chapel" => [ { "Bell Ringer" => 5 }, nil ]
     }.freeze
 
+    # Paint Vault (module 02): invented brands and paints.
+    # [brand, range (nil: none), type, code, name, hex, owned quantity (0: catalog only), wishlist?]
+    PAINT_MARKER_BRAND = "Acme Paints".freeze
+    PAINTS = [
+      [ "Acme Paints", "Core", "Base", "AC-001", "Bone White", "#EDE6D6", 2, false ],
+      [ "Acme Paints", "Core", "Base", "AC-002", "Coal Black", "#1C1C1E", 1, false ],
+      [ "Acme Paints", "Core", "Layer", "AC-014", "Ember Red", "#C0392B", 1, true ],
+      [ "Acme Paints", "Core", "Layer", "AC-015", "Moss Green", "#4E7D3A", 0, true ],
+      [ "Acme Paints", "Core", "Layer", "AC-021", "Sky Blue", "#5DADE2", 1, false ],
+      [ "Acme Paints", "Wash", "Shade", "AC-102", "Umber Wash", "#5B4636", 3, false ],
+      [ "Acme Paints", "Wash", "Shade", "AC-105", "Night Wash", "#22303F", 0, true ],
+      [ "Northwind Hobby", "Metallics", "Metallic", "NW-55", "Old Brass", "#B5A642", 1, false ],
+      [ "Northwind Hobby", "Metallics", "Metallic", "NW-56", "Gunmetal", "#5E6366", 0, true ],
+      [ "Northwind Hobby", "Air", "Base", "NWA-10", "Ivory Air", "#F3EEDB", 1, false ],
+      [ "Northwind Hobby", "Air", "Contrast", "NWA-31", "Blood Glaze", "#8E1B1B", 0, false ],
+      [ "Kestrel Colour", nil, "Primer", "KC-P1", "Grey Primer", "#8A8D8F", 1, false ],
+      [ "Kestrel Colour", nil, "Layer", nil, "Parchment", "#E8D9B5", 0, true ]
+    ].freeze
+
     def initialize(output: $stdout)
       @output = output
     end
@@ -81,6 +100,12 @@ module Reliquary
       else
         ActiveRecord::Base.transaction { seed_collection(account) }
         say "Demo collection created."
+      end
+      if account.paint_brands.exists?(name: PAINT_MARKER_BRAND)
+        say "Demo paints already present, nothing to add."
+      else
+        ActiveRecord::Base.transaction { seed_paints(account) }
+        say "Demo paints created."
       end
       say "Demo login: #{EMAIL} / #{PASSWORD}"
       account
@@ -102,7 +127,9 @@ module Reliquary
       # Children before parents, so foreign keys are never violated. Plain queries:
       # `account.<association>.delete_all` would nullify account_id instead.
       CLEAR_ORDER = [ AuditEvent, PhotoLink, Photo, Tagging, Tag, OwnedItem, ProductContent, Product,
-                      CatalogItem, Subfaction, Faction, Game ].freeze
+                      CatalogItem, Subfaction, Faction, Game,
+                      Painting::Stock, Painting::Import, Painting::Paint, Painting::PaintType,
+                      Painting::PaintRange, Painting::Brand ].freeze
 
       def clear(account)
         ActiveRecord::Base.transaction do
@@ -163,6 +190,20 @@ module Reliquary
         # A partial removal, so the audit log has something in it.
         archers = models.fetch("Warden Archer").owned_items.kept.first
         archers.remove!(quantity: 2, reason: "Traded to a friend")
+      end
+
+      def seed_paints(account)
+        brands = Hash.new { |hash, name| hash[name] = account.paint_brands.create!(name: name) }
+        types = Hash.new { |hash, name| hash[name] = account.paint_types.create!(name: name) }
+        ranges = {}
+        PAINTS.each do |brand_name, range_name, type_name, code, name, hex, owned, wishlist|
+          brand = brands[brand_name]
+          range = range_name && (ranges[[ brand_name, range_name ]] ||= brand.ranges.create!(account: account, name: range_name))
+          paint = account.paints.create!(brand: brand, range: range, type: types[type_name],
+                                         manufacturer_code: code, name: name, hex: hex)
+          Painting::Stock.add_owned!(paint, quantity: owned) if owned.positive?
+          Painting::Stock.add_to_wishlist!(paint) if wishlist
+        end
       end
 
       # A plain colored placeholder, stored through the normal upload path.
