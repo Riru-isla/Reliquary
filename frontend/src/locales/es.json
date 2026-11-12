@@ -2,7 +2,20 @@
   "common": {
     "appName": "Reliquary",
     "back": "Volver",
-    "loading": "Cargando…"
+    "loading": "Cargando…",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "create": "Crear",
+    "close": "Cerrar",
+    "loadMore": "Cargar más",
+    "retry": "Reintentar",
+    "search": "Buscar",
+    "optional": "opcional",
+    "yes": "Sí",
+    "no": "No",
+    "saved": "Guardado"
   },
   "nav": {
     "main": "Navegación principal",
@@ -24,9 +37,171 @@
   },
   "collection": {
     "title": "Colección",
-    "empty": {
-      "title": "Tu colección está vacía",
-      "description": "Las cajas y los modelos que añadas aparecerán aquí."
+    "views": {
+      "owned": "Tengo",
+      "boxes": "Cajas",
+      "models": "Modelos"
+    },
+    "searchPlaceholder": "Busca por nombre, facción…",
+    "layout": {
+      "grid": "Vista en cuadrícula",
+      "list": "Vista en lista"
+    },
+    "filters": {
+      "toggle": "Filtros",
+      "game": "Juego",
+      "faction": "Facción",
+      "subfaction": "Subfacción",
+      "kind": "Tipo",
+      "tag": "Etiqueta",
+      "clear": "Quitar filtros",
+      "active": "sin filtros | 1 filtro | {count} filtros"
+    },
+    "kinds": {
+      "character": "Personaje",
+      "infantry": "Infantería",
+      "cavalry": "Caballería",
+      "vehicle": "Vehículo",
+      "monster": "Monstruo",
+      "terrain": "Escenografía",
+      "other": "Otro"
+    },
+    "itemStatus": {
+      "stub": "Borrador",
+      "reviewed": "Completo"
+    },
+    "missing": {
+      "label": "Falta: {fields}",
+      "name": "nombre",
+      "photo": "foto",
+      "game": "juego",
+      "faction": "facción"
+    },
+    "unclassified": "Sin clasificar",
+    "owned": {
+      "empty": {
+        "title": "Aún no tienes nada",
+        "description": "Añade una caja que hayas comprado, o un modelo con una compra."
+      },
+      "count": "×{count}"
+    },
+    "boxes": {
+      "empty": {
+        "title": "Aún no hay cajas",
+        "description": "Añade una caja con su contenido y márcala como comprada."
+      },
+      "new": "Nueva caja",
+      "modelsCount": "sin modelos | 1 modelo | {count} modelos"
+    },
+    "models": {
+      "empty": {
+        "title": "Aún no hay modelos",
+        "description": "Los modelos son los tipos de miniatura que tienes o quieres tener."
+      },
+      "new": "Nuevo modelo"
+    },
+    "noResults": "Nada coincide con tu búsqueda o tus filtros.",
+    "model": {
+      "photos": "Fotos",
+      "addPhoto": "Añadir foto",
+      "uploading": "Subiendo…",
+      "noPhotos": "Aún no hay fotos",
+      "deletePhoto": "Eliminar foto",
+      "deletePhotoConfirm": "¿Eliminar esta foto?",
+      "owned": "Tengo",
+      "ownedTotal": "Tienes {count}",
+      "purchases": "Compras",
+      "noPurchases": "Aún no tienes este modelo.",
+      "addPurchase": "Añadir compra",
+      "fromBox": "De {box}",
+      "boughtSeparately": "Comprado suelto",
+      "boxes": "En cajas",
+      "noBoxes": "Aún no está en ninguna caja.",
+      "tags": "Etiquetas",
+      "kind": "Tipo",
+      "classification": "Juego › Facción › Subfacción",
+      "deleteConfirm": "¿Eliminar «{name}»? Desaparecerá de tus listas.",
+      "deleted": "Modelo eliminado"
+    },
+    "form": {
+      "newTitle": "Nuevo modelo",
+      "editTitle": "Editar modelo",
+      "name": "Nombre",
+      "kind": "Tipo",
+      "noKind": "Sin tipo",
+      "game": "Juego",
+      "faction": "Facción",
+      "subfaction": "Subfacción",
+      "none": "Ninguna",
+      "chooseGameFirst": "Elige antes un juego",
+      "chooseFactionFirst": "Elige antes una facción",
+      "addNew": "Añadir",
+      "newName": "Nombre del nuevo elemento ({level})",
+      "tags": "Etiquetas",
+      "tagsHint": "Escribe una etiqueta y pulsa Intro",
+      "levels": {
+        "game": "juego",
+        "faction": "facción",
+        "subfaction": "subfacción"
+      }
+    },
+    "purchase": {
+      "addTitle": "Añadir compra",
+      "quantity": "Cantidad",
+      "date": "Comprado el",
+      "notes": "Notas",
+      "remove": "Quitar",
+      "removeTitle": "Quitar miniaturas",
+      "removeHelp": "¿Vendidas, perdidas o regaladas? Esta compra tiene {count}.",
+      "removeQuantity": "Cuántas quitar",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Vendida, perdida, regalo…",
+      "removed": "Se han quitado {count} de tu colección",
+      "added": "Compra añadida"
+    },
+    "box": {
+      "newTitle": "Nueva caja",
+      "editTitle": "Editar caja",
+      "name": "Nombre de la caja",
+      "sku": "Código de producto",
+      "sourceUrl": "Página web",
+      "contents": "Contenido",
+      "addLine": "Añadir modelo",
+      "model": "Modelo",
+      "modelPlaceholder": "Busca o escribe un modelo nuevo",
+      "quantity": "Cant.",
+      "removeLine": "Quitar línea",
+      "newStub": "Nuevo modelo «{name}»",
+      "noContents": "Esta caja aún no tiene contenido.",
+      "acquire": "La he comprado",
+      "acquireTitle": "Añadir esta caja a tu colección",
+      "acquireHelp": "Cada modelo de la caja se suma a lo que tienes.",
+      "acquiredAt": "Comprada el",
+      "acquired": "Se han añadido {count} modelos a tu colección",
+      "deleteConfirm": "¿Eliminar la caja «{name}»? Los modelos que ya tienes de ella se quedan.",
+      "deleted": "Caja eliminada",
+      "duplicateLine": "Cada modelo solo puede aparecer una vez en una caja."
+    },
+    "hierarchy": {
+      "title": "Juegos y facciones",
+      "subtitle": "Organiza tus modelos por juego, facción y subfacción.",
+      "newSubfaction": "Nueva subfacción",
+      "newSubfactionHelp": "Elige o crea el juego y la facción, y pon nombre a la subfacción.",
+      "game": "Juego",
+      "faction": "Facción",
+      "subfaction": "Nombre de la subfacción",
+      "newGame": "Juego nuevo",
+      "newFaction": "Facción nueva",
+      "existing": "Existente",
+      "new": "Nueva",
+      "empty": "Aún no hay juegos. Crea uno con una subfacción nueva, o desde un modelo.",
+      "aliases": "Alias",
+      "aliasesHint": "Otros nombres, separados por comas (por ejemplo CSM)",
+      "editTitle": "Editar {name}",
+      "created": "Creado: {name}",
+      "deleteConfirm": "¿Eliminar «{name}»?",
+      "noFactions": "Aún no hay facciones",
+      "noSubfactions": "Sin subfacciones"
     }
   },
   "more": {
@@ -37,7 +212,8 @@
     "themeLight": "Claro",
     "language": "Idioma",
     "account": "Cuenta",
-    "signedInAs": "Sesión iniciada como {email}"
+    "signedInAs": "Sesión iniciada como {email}",
+    "collectionSection": "Colección"
   },
   "errors": {
     "unauthenticated": "Tu sesión ha terminado. Vuelve a entrar.",
@@ -48,7 +224,11 @@
     "validation_failed": "Hay campos que corregir.",
     "network_error": "No se puede conectar con el servidor. Revisa tu conexión.",
     "server_error": "Algo ha fallado en el servidor.",
-    "unknown": "Algo ha fallado."
+    "unknown": "Algo ha fallado.",
+    "in_use": "Todavía se usa. Quita antes lo que lo usa.",
+    "empty_box": "Esta caja aún no tiene contenido.",
+    "invalid_quantity": "Esa cantidad no es posible.",
+    "invalid_file": "Ese archivo no es una foto que podamos usar (JPEG, PNG, WebP o HEIC, hasta 25 MB)."
   },
   "primevue": {
     "accept": "Sí",
@@ -109,5 +289,12 @@
       "next": "Siguiente",
       "navigation": "Navegación"
     }
+  },
+  "statuses": {
+    "in_box": "En la caja",
+    "assembled": "Montado",
+    "primed": "Imprimado",
+    "wip": "En proceso",
+    "done": "Terminado"
   }
 }

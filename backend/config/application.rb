@@ -45,5 +45,9 @@ module Reliquary
     # so the cookie middleware goes back in. The Rack session store is not
     # needed: the session lives in the `sessions` table.
     config.middleware.use ActionDispatch::Cookies
+
+    # Login attempts allowed per client IP every 3 minutes. Development raises it
+    # so repeated end-to-end runs don't lock the demo user out.
+    config.x.login_attempts_per_3_minutes = 10
   end
 end

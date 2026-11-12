@@ -2,7 +2,7 @@ module Api
   module V1
     class SessionsController < BaseController
       allow_unauthenticated_access only: :create
-      rate_limit to: 10, within: 3.minutes, only: :create,
+      rate_limit to: Rails.configuration.x.login_attempts_per_3_minutes, within: 3.minutes, only: :create,
                  with: -> { render_error(:rate_limited, status: :too_many_requests) }
 
       # POST /api/v1/session  { email_address, password }

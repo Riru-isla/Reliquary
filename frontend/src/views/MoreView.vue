@@ -63,6 +63,13 @@ async function signOut() {
   </section>
 
   <section class="more__section">
+    <h2 class="more__heading">{{ t('more.collectionSection') }}</h2>
+    <RouterLink :to="{ name: 'games-factions' }" class="more__link" data-test="games-link">
+      {{ t('collection.hierarchy.title') }}
+    </RouterLink>
+  </section>
+
+  <section class="more__section">
     <h2 class="more__heading">{{ t('more.account') }}</h2>
     <p v-if="auth.user" class="more__muted">
       {{ t('more.signedInAs', { email: auth.user.email_address }) }}
@@ -101,6 +108,11 @@ async function signOut() {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+.more__link {
+  color: var(--app-text);
+  text-decoration: none;
 }
 
 .more__muted {

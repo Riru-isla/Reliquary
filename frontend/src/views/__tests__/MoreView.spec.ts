@@ -4,7 +4,6 @@ import * as sessionApi from '@/api/session'
 import { i18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { usePreferencesStore } from '@/stores/preferences'
-import CollectionView from '@/views/CollectionView.vue'
 import MoreView from '@/views/MoreView.vue'
 import { ME, mountWithPlugins } from '@/test/helpers'
 
@@ -31,6 +30,12 @@ describe('MoreView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
   })
 
+  it('links to games & factions', () => {
+    const { wrapper } = mountWithPlugins(MoreView)
+
+    expect(wrapper.get('[data-test="games-link"]').attributes('href')).toBe('/more/games')
+  })
+
   it('switches the theme', async () => {
     const { wrapper } = mountWithPlugins(MoreView)
     const buttons = wrapper.get('[data-test="theme"]').findAll('button')
@@ -50,14 +55,5 @@ describe('MoreView', () => {
     expect(i18n.global.locale.value).toBe('es')
     expect(localStorage.getItem('reliquary.locale')).toBe('es')
     expect(wrapper.get('h1').text()).toBe('Más')
-  })
-})
-
-describe('CollectionView', () => {
-  it('shows the empty collection', () => {
-    const { wrapper } = mountWithPlugins(CollectionView)
-
-    expect(wrapper.get('h1').text()).toBe('Collection')
-    expect(wrapper.get('h2').text()).toBe('Your collection is empty')
   })
 })

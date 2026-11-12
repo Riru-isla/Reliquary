@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 const EMAIL = process.env.E2E_EMAIL ?? 'demo@example.com'
 const PASSWORD = process.env.E2E_PASSWORD ?? 'reliquary-demo'
 
-test('login, see the empty collection, and log out', async ({ page }) => {
+test('login, see the collection, and log out', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveURL(/\/login/)
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
@@ -18,7 +18,7 @@ test('login, see the empty collection, and log out', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   await expect(page).toHaveURL(/\/collection$/)
-  await expect(page.getByRole('heading', { name: 'Your collection is empty' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Collection', level: 1 })).toBeVisible()
   await expect(page.locator('html')).toHaveClass(/app-dark/)
 
   // A reload keeps the session (HttpOnly cookie).

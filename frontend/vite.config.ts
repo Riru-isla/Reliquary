@@ -54,6 +54,10 @@ export default defineConfig({
   },
   // 127.0.0.1 so `tailscale serve` can reach it; *.ts.net so Vite accepts requests
   // that arrive through Tailscale (https://<mac>.<tailnet>.ts.net:8443, see README).
+  // Scan every source file at startup, so libraries used only by lazy-loaded
+  // screens are prepared up front. Otherwise Vite discovers them on first visit
+  // and reloads the page, wiping whatever was being typed (dev only).
+  optimizeDeps: { entries: ['index.html', 'src/**/*.{vue,ts}', '!src/**/__tests__/**'] },
   server: {
     host: '127.0.0.1',
     port: 5200,

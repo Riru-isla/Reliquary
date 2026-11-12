@@ -1,6 +1,6 @@
 # 01 · Collection
 
-**Status:** building
+**Status:** building (all checks pass except "Photo upload works from a phone", which needs a real phone; see Implementation notes)
 **Depends on:** 00
 
 ## Purpose
@@ -44,6 +44,12 @@ The database of my miniatures: which models exist, which boxes I have and what t
 
 **2026-11-11**
 12. **Partial removal:** removing some miniatures from a purchase (sold 3 of the 10 from one box) lowers that purchase's quantity. Removing all of them soft-deletes the purchase. Both write an `audit_events` row with the quantity removed and the optional reason. Quantities are never edited directly; a change always goes through a removal.
+
+**2026-11-12** (small calls made while building, approved by default)
+13. A model that became `reviewed` stays reviewed, even if it later loses its photo or classification. It never goes back to `stub` on its own.
+14. Game, faction, subfaction and tag names are unique ignoring case ("Chaos" = "chaos"). Model names don't have to be unique; spotting duplicates is the assistant's job (module 04).
+15. A model still owned can't be deleted. Deleting a box keeps the purchases that came from it (they keep pointing at the box as their origin).
+16. The model page has an "Add purchase" action for loose miniatures bought without a box.
 11. **One game per model.** Reliquary is a painting companion with no game rules, so the game only organizes and filters. Models usable in several games (Kill Team, Horus Heresy) go under one game, plus a tag (for example `kill-team`). Moving to several games per model later would be a contained migration (join table + backfill).
 
 ## Data model
@@ -113,13 +119,42 @@ REST under `/api/v1` for `games`, `factions`, `subfactions`, `catalog_items`, `p
 None. All resolved on 2026-11-10.
 
 ## Done when
-- [ ] I can add a box with two different models, acquire it, and see both owned totals go up.
-- [ ] I can create a game, faction and subfaction in one form, assign them to a model, and filter by each level.
-- [ ] A faction from another game cannot be assigned to a model (validation error).
-- [ ] Removing some or all of a purchase asks for a quantity and an optional reason, lowers the total, and writes an audit row.
+- [x] I can add a box with two different models, acquire it, and see both owned totals go up.
+- [x] I can create a game, faction and subfaction in one form, assign them to a model, and filter by each level.
+- [x] A faction from another game cannot be assigned to a model (validation error).
+- [x] Removing some or all of a purchase asks for a quantity and an optional reason, lowers the total, and writes an audit row.
 - [ ] Photo upload works from a phone.
-- [ ] Model specs for the snapshot rule, the faction/game rules and completeness. Request specs for every endpoint, including cross-account attempts.
-- [ ] Playwright: "add a box by hand".
+- [x] Model specs for the snapshot rule, the faction/game rules and completeness. Request specs for every endpoint, including cross-account attempts.
+- [x] Playwright: "add a box by hand".
 
 ## Implementation notes
-_To be filled in._
+Built on 2026-11-12.
+
+**Backend**
+- Tables as in "Data model". `catalog_items.properties` / `products.properties` (not `attributes`, reserved by Active Record). Check constraints: quantities > 0, `catalog_items.status` in (stub, reviewed). Unique names use expression indexes on `lower(name)` among kept rows. Trigram indexes on model and box names.
+- Shared concerns: `AccountOwned` (`belongs_to :account` plus `validates_same_account`), `Discardable` (soft delete; `discard` returns false with `errors[:base] in_use` when a model's `discardable?` refuses), `Taggable` (`tag_names=` creates missing tags), `Photographable`, `NamedWithAliases`.
+- Hierarchy rules are model validations: `wrong_game` (faction not in the model's game), `wrong_faction`, `other_account`. Controllers also look up every id through `Current.account`, so another account's id answers 404.
+- `CatalogItem#missing_fields` (name, photo, game, faction); a stub is promoted to `reviewed` in `before_save`, and by `refresh_status!` after a photo is linked.
+- `Product#acquire!` creates one owned item per content line (snapshot). `OwnedItem#remove!(quantity:, reason:)` lowers or discards the purchase and writes an `audit_events` row with `quantity_removed`, `quantity_before`, `catalog_item_id`, `product_id`.
+- API as specified, with these shapes: create/update payloads are wrapped (`{ catalog_item: {...} }`); `PATCH /products/:id` with `contents: [{ catalog_item_id, quantity }]` replaces the whole contents list (`ProductContentsReplacement`); `POST /owned_items/:id/remove { quantity, reason }`; `POST /subfactions` takes `faction_id`, or `faction: { name, game_id | game: { name } }`, reusing a faction or game typed by an existing name (`SubfactionCreation`). Filters on `/catalog_items` and `/owned_summary`: `game_id, faction_id, subfaction_id, kind, status, tag (id), q`. `q` matches the model name and the name or aliases of its game, faction or subfaction. Error codes added: `in_use`, `empty_box`, `invalid_quantity`, `invalid_file`.
+- Tags have no soft delete (the data model has no `discarded_at`); only unused tags can be deleted. Box content lines are plain deletes (a fact about the box, not data I own).
+- Photos: `POST /photos` (multipart: `file`, `subject_type` = `CatalogItem`, `subject_id`, optional `caption`, `stage`). `PhotoUpload` reads the EXIF date into `taken_at`, applies the EXIF orientation, shrinks anything over 4096 px, flattens transparency, converts to sRGB, and re-encodes as JPEG with **no metadata**, so GPS never reaches storage. Specs build a real EXIF JPEG (date, GPS, orientation) to prove it. JPEG, PNG, WebP and HEIC accepted, up to 25 MB. Variants `thumb` (320, cropped), `medium` (1024), `full` (2048), served through `/rails/active_storage/...` (proxied by Vite). Photo URLs are signed but not tied to the login session; fine on a private tailnet, revisit with deployment.
+- 139 specs, 100% line coverage (branch 95%: the untaken branches are "parent missing" guards).
+
+**Frontend**
+- Collection tab: `Owned | Boxes | Models` switch kept in the URL (`?view=boxes`). Search plus a filter panel (game, faction, subfaction, kind, tag); owned list/grid toggle remembered per device.
+- Screens: model detail (photos with camera upload, classification, tags, purchases with "Remove" and "Add purchase", boxes), model form (game › faction › subfaction pickers with inline "add new", tags as chips with free entry), box detail ("I bought this" with a date), box form (lines via a model search that offers "New model “…”" and creates the stub on the spot), Games & factions under More.
+- `useHierarchyStore` caches games, factions and subfactions for every picker. `usePagedList` drives "Load more" lists and ignores stale responses. `useNotify` shows toasts with translated error codes.
+- Photo input uses `capture="environment"`, so phones open the camera directly (as specified); on a computer it opens the file picker.
+- All text in `collection.*` (English and Spanish). 114 Vitest tests. Playwright: "add a box by hand, buy it, see what I own, remove part of a purchase", on desktop and phone viewports.
+
+**Found and fixed while testing in a real browser**
+- Solid Queue's worker and dispatcher had been crashing with SIGSEGV since module 00 (5,000+ restarts): libpq's GSSAPI setup on macOS crashes forked processes. Fixed with `gssencmode: disable` in `database.yml`.
+- Vite discovered some libraries only when a screen first loaded and reloaded the page, wiping the form being typed. Fixed with `optimizeDeps.entries` scanning all sources at startup.
+- The Games & factions form couldn't create anything while no games existed; the filter panel's game list was empty because nothing loaded it; the filter count badge never showed. All fixed, with tests.
+- The login rate limit is now `config.x.login_attempts_per_3_minutes` (10; 100 in development, so repeated end-to-end runs don't lock the demo user out).
+
+**Follow-ups**
+- Check "Photo upload works from a phone" on a real phone through Tailscale (https://rirus-macbook-pro.sparidae-decibel.ts.net:8443 while `bin/dev` runs).
+- The end-to-end tests and my walk-throughs added synthetic data to the **demo** account in the development database (names starting with "E2E", "Explore", "Rider/Banner/Game/Faction/Sub" plus a number). Your own account is untouched.
+- PrimeVue's +/− quantity buttons are hidden from screen readers by design; the number field itself is the accessible control.

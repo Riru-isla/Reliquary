@@ -3,6 +3,8 @@ import './assets/main.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
+import ConfirmationService from 'primevue/confirmationservice'
+import ToastService from 'primevue/toastservice'
 
 import App from './App.vue'
 import { setUnauthorizedHandler } from './api/client'
@@ -23,6 +25,8 @@ app.use(i18n)
 app.use(PrimeVue, {
   theme: { preset: ReliquaryPreset, options: { darkModeSelector: `.${DARK_MODE_CLASS}` } },
 })
+app.use(ToastService)
+app.use(ConfirmationService)
 app.use(router)
 
 applyLocale(i18n.global.locale.value, app.config.globalProperties.$primevue.config)

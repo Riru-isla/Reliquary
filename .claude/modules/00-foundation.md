@@ -135,6 +135,11 @@ Built on 2026-11-11.
 - Only the cookie middleware was added back, not the Rack session store: the session lives in the `sessions` table and nothing uses the Rack session.
 - No password reset screen or emails (no mail delivery in this app; module 07 covers changing the password).
 
+**Later changes (2026-11-12)**
+- Ports moved so Reliquary runs next to the buckets app: Rails 3200, Vite 5200, preview 4200.
+- Published on the tailnet at `https://rirus-macbook-pro.sparidae-decibel.ts.net:8443` (`tailscale serve`); Vite listens on 127.0.0.1 and accepts `*.ts.net` hosts, Rails allows them in development. A separate `reliquary.<tailnet>.ts.net` name needs Tailscale Services and a tagged Mac; postponed until the user is at home.
+- `gssencmode: disable` in `database.yml`: Solid Queue's forked worker and dispatcher had been crashing on macOS since this module was built (see module 01 notes).
+
 **Follow-ups**
 - Push to GitHub to run CI the first time, then tick the CI check and set this module to `done`.
 - The Vue DevTools button shows at the bottom of the screen in development and overlaps the tab bar on phone sizes. It's dev-only; remove `vueDevTools()` from `vite.config.ts` if it gets in the way.

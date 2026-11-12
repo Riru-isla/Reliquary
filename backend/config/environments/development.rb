@@ -55,6 +55,8 @@ Rails.application.configure do
 
   # Allow requests through Tailscale (https://<mac>.<tailnet>.ts.net:8443, see README).
   # Vite forwards the original Host header, so Rails sees the tailnet name.
+  config.x.login_attempts_per_3_minutes = 100
+
   config.hosts << /.+\.ts\.net/ # any tailnet name (".ts.net" would match only one subdomain level)
 
   # Run jobs through Solid Queue, like production (the worker starts with bin/dev).

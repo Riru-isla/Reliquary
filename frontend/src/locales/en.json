@@ -2,7 +2,20 @@
   "common": {
     "appName": "Reliquary",
     "back": "Back",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "close": "Close",
+    "loadMore": "Load more",
+    "retry": "Try again",
+    "search": "Search",
+    "optional": "optional",
+    "yes": "Yes",
+    "no": "No",
+    "saved": "Saved"
   },
   "nav": {
     "main": "Main navigation",
@@ -24,9 +37,171 @@
   },
   "collection": {
     "title": "Collection",
-    "empty": {
-      "title": "Your collection is empty",
-      "description": "Boxes and models you add will show up here."
+    "views": {
+      "owned": "Owned",
+      "boxes": "Boxes",
+      "models": "Models"
+    },
+    "searchPlaceholder": "Search by name, faction…",
+    "layout": {
+      "grid": "Grid view",
+      "list": "List view"
+    },
+    "filters": {
+      "toggle": "Filters",
+      "game": "Game",
+      "faction": "Faction",
+      "subfaction": "Subfaction",
+      "kind": "Kind",
+      "tag": "Tag",
+      "clear": "Clear filters",
+      "active": "no filters | 1 filter | {count} filters"
+    },
+    "kinds": {
+      "character": "Character",
+      "infantry": "Infantry",
+      "cavalry": "Cavalry",
+      "vehicle": "Vehicle",
+      "monster": "Monster",
+      "terrain": "Terrain",
+      "other": "Other"
+    },
+    "itemStatus": {
+      "stub": "Stub",
+      "reviewed": "Complete"
+    },
+    "missing": {
+      "label": "Missing: {fields}",
+      "name": "name",
+      "photo": "photo",
+      "game": "game",
+      "faction": "faction"
+    },
+    "unclassified": "Not classified yet",
+    "owned": {
+      "empty": {
+        "title": "Nothing owned yet",
+        "description": "Add a box you bought, or a model with a purchase."
+      },
+      "count": "×{count}"
+    },
+    "boxes": {
+      "empty": {
+        "title": "No boxes yet",
+        "description": "Add a box with its contents, then mark it as bought."
+      },
+      "new": "New box",
+      "modelsCount": "no models | 1 model | {count} models"
+    },
+    "models": {
+      "empty": {
+        "title": "No models yet",
+        "description": "Models are the miniature types you own or plan to own."
+      },
+      "new": "New model"
+    },
+    "noResults": "Nothing matches your search or filters.",
+    "model": {
+      "photos": "Photos",
+      "addPhoto": "Add photo",
+      "uploading": "Uploading…",
+      "noPhotos": "No photos yet",
+      "deletePhoto": "Delete photo",
+      "deletePhotoConfirm": "Delete this photo?",
+      "owned": "Owned",
+      "ownedTotal": "You own {count}",
+      "purchases": "Purchases",
+      "noPurchases": "You don't own this model yet.",
+      "addPurchase": "Add purchase",
+      "fromBox": "From {box}",
+      "boughtSeparately": "Bought separately",
+      "boxes": "In boxes",
+      "noBoxes": "Not in any box yet.",
+      "tags": "Tags",
+      "kind": "Kind",
+      "classification": "Game › Faction › Subfaction",
+      "deleteConfirm": "Delete “{name}”? It will disappear from your lists.",
+      "deleted": "Model deleted"
+    },
+    "form": {
+      "newTitle": "New model",
+      "editTitle": "Edit model",
+      "name": "Name",
+      "kind": "Kind",
+      "noKind": "No kind",
+      "game": "Game",
+      "faction": "Faction",
+      "subfaction": "Subfaction",
+      "none": "None",
+      "chooseGameFirst": "Choose a game first",
+      "chooseFactionFirst": "Choose a faction first",
+      "addNew": "Add new",
+      "newName": "Name of the new {level}",
+      "tags": "Tags",
+      "tagsHint": "Type a tag and press Enter",
+      "levels": {
+        "game": "game",
+        "faction": "faction",
+        "subfaction": "subfaction"
+      }
+    },
+    "purchase": {
+      "addTitle": "Add purchase",
+      "quantity": "Quantity",
+      "date": "Bought on",
+      "notes": "Notes",
+      "remove": "Remove",
+      "removeTitle": "Remove miniatures",
+      "removeHelp": "Sold, lost or given away? This purchase has {count}.",
+      "removeQuantity": "How many to remove",
+      "reason": "Reason",
+      "reasonPlaceholder": "Sold, lost, gift…",
+      "removed": "Removed {count} from your collection",
+      "added": "Purchase added"
+    },
+    "box": {
+      "newTitle": "New box",
+      "editTitle": "Edit box",
+      "name": "Box name",
+      "sku": "Product code",
+      "sourceUrl": "Web page",
+      "contents": "Contents",
+      "addLine": "Add model",
+      "model": "Model",
+      "modelPlaceholder": "Search or type a new model",
+      "quantity": "Qty",
+      "removeLine": "Remove line",
+      "newStub": "New model “{name}”",
+      "noContents": "This box has no contents yet.",
+      "acquire": "I bought this",
+      "acquireTitle": "Add this box to your collection",
+      "acquireHelp": "Each model in the box is added to what you own.",
+      "acquiredAt": "Bought on",
+      "acquired": "Added {count} models to your collection",
+      "deleteConfirm": "Delete the box “{name}”? Models you already own from it stay.",
+      "deleted": "Box deleted",
+      "duplicateLine": "Each model can appear only once in a box."
+    },
+    "hierarchy": {
+      "title": "Games & factions",
+      "subtitle": "Organize your models by game, faction and subfaction.",
+      "newSubfaction": "New subfaction",
+      "newSubfactionHelp": "Pick or create the game and faction, then name the subfaction.",
+      "game": "Game",
+      "faction": "Faction",
+      "subfaction": "Subfaction name",
+      "newGame": "New game",
+      "newFaction": "New faction",
+      "existing": "Existing",
+      "new": "New",
+      "empty": "No games yet. Create one with a new subfaction, or from a model.",
+      "aliases": "Aliases",
+      "aliasesHint": "Other names, comma separated (for example CSM)",
+      "editTitle": "Edit {name}",
+      "created": "Created {name}",
+      "deleteConfirm": "Delete “{name}”?",
+      "noFactions": "No factions yet",
+      "noSubfactions": "No subfactions"
     }
   },
   "more": {
@@ -37,7 +212,8 @@
     "themeLight": "Light",
     "language": "Language",
     "account": "Account",
-    "signedInAs": "Signed in as {email}"
+    "signedInAs": "Signed in as {email}",
+    "collectionSection": "Collection"
   },
   "errors": {
     "unauthenticated": "Your session has ended. Please sign in again.",
@@ -48,7 +224,11 @@
     "validation_failed": "Some fields need fixing.",
     "network_error": "Can't reach the server. Check your connection.",
     "server_error": "Something went wrong on the server.",
-    "unknown": "Something went wrong."
+    "unknown": "Something went wrong.",
+    "in_use": "It's still in use. Remove what uses it first.",
+    "empty_box": "This box has no contents yet.",
+    "invalid_quantity": "That quantity isn't possible.",
+    "invalid_file": "That file isn't a photo we can use (JPEG, PNG, WebP or HEIC, up to 25 MB)."
   },
   "primevue": {
     "accept": "Yes",
@@ -109,5 +289,12 @@
       "next": "Next",
       "navigation": "Navigation"
     }
+  },
+  "statuses": {
+    "in_box": "In the box",
+    "assembled": "Assembled",
+    "primed": "Primed",
+    "wip": "Work in progress",
+    "done": "Done"
   }
 }

@@ -22,6 +22,10 @@ default: &default
   # Postgres on 5432 that other projects use. CI sets DATABASE_PORT=5432.
   host: <%= ENV.fetch("DATABASE_HOST") { "localhost" } %>
   port: <%= ENV.fetch("DATABASE_PORT") { 5433 } %>
+  # macOS: libpq's GSSAPI (Kerberos) setup crashes forked processes (Solid Queue's
+  # worker and dispatcher died with SIGSEGV on every start). Reliquary never uses
+  # Kerberos, so turn it off everywhere.
+  gssencmode: disable
 
 
 development:

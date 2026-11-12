@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from './types'
+import type { ApiErrorBody, Page } from './types'
 
 export const API_BASE = '/api/v1'
 
@@ -64,10 +64,26 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+// Every page of a list, for small lists used by pickers (games, factions, tags…).
+export async function fetchAll<T>(path: string, query: RequestOptions['query'] = {}): Promise<T[]> {
+  const items: T[] = []
+  let page: number | null = 1
+  while (page !== null) {
+    const response: Page<T> = await apiRequest<Page<T>>(path, {
+      query: { ...query, page, per_page: 100 },
+    })
+    items.push(...response.data)
+    page = response.meta.next
+  }
+  return items
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, query, skipUnauthorizedHandler = false } = options
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = body instanceof FormData
+  // FormData (photo uploads) sets its own multipart Content-Type.
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
 
   let response: Response
   try {
@@ -75,7 +91,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       method,
       headers,
       credentials: 'same-origin',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'network_error', 'The request could not reach the server')
