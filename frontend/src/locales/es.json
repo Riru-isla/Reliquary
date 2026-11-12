@@ -213,7 +213,8 @@
     "language": "Idioma",
     "account": "Cuenta",
     "signedInAs": "Sesión iniciada como {email}",
-    "collectionSection": "Colección"
+    "collectionSection": "Colección",
+    "paintsSection": "Paint Vault"
   },
   "errors": {
     "unauthenticated": "Tu sesión ha terminado. Vuelve a entrar.",
@@ -228,7 +229,10 @@
     "in_use": "Todavía se usa. Quita antes lo que lo usa.",
     "empty_box": "Esta caja aún no tiene contenido.",
     "invalid_quantity": "Esa cantidad no es posible.",
-    "invalid_file": "Ese archivo no es una foto que podamos usar (JPEG, PNG, WebP o HEIC, hasta 25 MB)."
+    "invalid_file": "Ese archivo no es una foto que podamos usar (JPEG, PNG, WebP o HEIC, hasta 25 MB).",
+    "owned_stock": "Las pinturas que tienes no se borran; pon la cantidad a 0.",
+    "not_on_wishlist": "Esa pintura no está en tu lista de deseos.",
+    "invalid_csv": "Ese archivo no se puede importar."
   },
   "primevue": {
     "accept": "Sí",
@@ -296,5 +300,135 @@
     "primed": "Imprimado",
     "wip": "En proceso",
     "done": "Terminado"
+  },
+  "paints": {
+    "title": "Pinturas",
+    "views": {
+      "search": "Buscar",
+      "wishlist": "Lista de deseos"
+    },
+    "searchPlaceholder": "Busca por nombre o código",
+    "new": "Nueva pintura",
+    "import": {
+      "title": "Importar pinturas",
+      "help": "Importa un CSV exportado de la app PaintVault, o cualquier archivo con estas columnas. Solo la marca y el nombre son obligatorios.",
+      "columns": "brand, range, type, manufacturerCode, name, barcode, collectionQuantity, hex",
+      "quantityHelp": "Un collectionQuantity mayor que 0 indica cuántas tienes; 0 o vacío solo añade la pintura al catálogo.",
+      "choose": "Elegir archivo CSV",
+      "sample": "Descargar CSV de ejemplo",
+      "importing": "Importando…",
+      "report": {
+        "title": "Importación terminada: {file}",
+        "rows": "Filas leídas",
+        "created": "Pinturas creadas",
+        "updated": "Pinturas actualizadas",
+        "owned": "Cantidades fijadas",
+        "errors": "Filas no importadas",
+        "line": "Línea {line}"
+      },
+      "rowErrors": {
+        "missing_brand": "La marca está vacía",
+        "missing_name": "El nombre está vacío",
+        "invalid_quantity": "La cantidad no es un número entero",
+        "validation_failed": "Hay valores no válidos: {fields}",
+        "unknown": "Esta fila no se ha podido importar"
+      },
+      "invalid": {
+        "missing_columns": "Al archivo le faltan estas columnas: {columns}",
+        "malformed": "No se ha podido leer el archivo. Revisa las comillas cerca de la línea {line}.",
+        "empty": "El archivo está vacío.",
+        "too_large": "El archivo es demasiado grande (máximo 5 MB).",
+        "not_a_file": "Elige un archivo CSV para importar."
+      }
+    },
+    "filters": {
+      "toggle": "Filtros",
+      "brand": "Marca",
+      "range": "Gama",
+      "type": "Tipo",
+      "state": "Stock",
+      "clear": "Quitar filtros",
+      "states": {
+        "owned": "La tengo",
+        "wishlist": "En mi lista de deseos"
+      }
+    },
+    "ownedCount": "×{count}",
+    "owned": "Tengo",
+    "wishlisted": "Deseada",
+    "noRange": "Sin gama",
+    "addOwned": "+ Tengo",
+    "addWishlist": "♥ Deseada",
+    "addedOwned": "{name}: ahora tienes {count}",
+    "addedWishlist": "{name} añadida a tu lista de deseos",
+    "alreadyOwned": "Ya tienes {count} de {name}",
+    "empty": {
+      "title": "Aún no hay pinturas",
+      "description": "Importa tu CSV de PaintVault o añade una pintura a mano."
+    },
+    "noResults": "Ninguna pintura coincide con tu búsqueda o tus filtros.",
+    "wishlist": {
+      "empty": {
+        "title": "Tu lista de deseos está vacía",
+        "description": "Añade pinturas desde la búsqueda y márcalas aquí cuando las compres."
+      },
+      "bought": "La he comprado",
+      "boughtDone": "{name} pasa a tus pinturas",
+      "remove": "Quitar de la lista de deseos",
+      "removed": "{name} quitada de tu lista de deseos",
+      "count": "sin pinturas | 1 pintura | {count} pinturas"
+    },
+    "detail": {
+      "stock": "Mi stock",
+      "bottles": "Botes que tengo",
+      "onWishlist": "En mi lista de deseos",
+      "addToWishlist": "Añadir a la lista de deseos",
+      "removeFromWishlist": "Quitar de la lista de deseos",
+      "notes": "Notas",
+      "brand": "Marca",
+      "range": "Gama",
+      "type": "Tipo",
+      "code": "Código",
+      "barcode": "Código de barras",
+      "color": "Color",
+      "noColor": "Sin color",
+      "colorHint": "Aproximado, solo como referencia",
+      "deleteConfirm": "¿Eliminar la pintura «{name}»?",
+      "deleted": "Pintura eliminada"
+    },
+    "form": {
+      "newTitle": "Nueva pintura",
+      "editTitle": "Editar pintura",
+      "brand": "Marca",
+      "range": "Gama",
+      "type": "Tipo",
+      "code": "Código del fabricante",
+      "name": "Nombre",
+      "barcode": "Código de barras",
+      "hex": "Color (hex)",
+      "hexHint": "Opcional y aproximado, por ejemplo #C0392B",
+      "none": "Ninguna",
+      "chooseBrandFirst": "Elige antes una marca",
+      "addNew": "Añadir",
+      "newName": "Nombre de la nueva {kind}",
+      "kinds": {
+        "brand": "marca",
+        "range": "gama",
+        "type": "tipo"
+      }
+    },
+    "catalog": {
+      "title": "Marcas, gamas y tipos",
+      "subtitle": "Renombra o elimina las marcas, gamas y tipos de pintura creados al importar o a mano.",
+      "brands": "Marcas y gamas",
+      "types": "Tipos de pintura",
+      "newBrand": "Nueva marca",
+      "newType": "Nuevo tipo",
+      "newRange": "Nueva gama de {brand}",
+      "empty": "Aún no hay nada. Importa un CSV o añade una pintura.",
+      "noRanges": "Sin gamas",
+      "renameTitle": "Renombrar {name}",
+      "deleteConfirm": "¿Eliminar «{name}»?"
+    }
   }
 }

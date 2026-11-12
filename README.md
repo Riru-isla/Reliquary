@@ -57,6 +57,7 @@ bin/rails reliquary:demo_reset   # development only: clear the demo collection a
 ```
 
 The reset touches only the demo account's collection, never its login or other accounts.
+It also has invented paints (brands Acme Paints, Northwind Hobby, Kestrel Colour), owned and on the wishlist.
 The data lives in `backend/lib/reliquary/demo_seed.rb`.
 
 ## Running

@@ -213,7 +213,8 @@
     "language": "Language",
     "account": "Account",
     "signedInAs": "Signed in as {email}",
-    "collectionSection": "Collection"
+    "collectionSection": "Collection",
+    "paintsSection": "Paint Vault"
   },
   "errors": {
     "unauthenticated": "Your session has ended. Please sign in again.",
@@ -228,7 +229,10 @@
     "in_use": "It's still in use. Remove what uses it first.",
     "empty_box": "This box has no contents yet.",
     "invalid_quantity": "That quantity isn't possible.",
-    "invalid_file": "That file isn't a photo we can use (JPEG, PNG, WebP or HEIC, up to 25 MB)."
+    "invalid_file": "That file isn't a photo we can use (JPEG, PNG, WebP or HEIC, up to 25 MB).",
+    "owned_stock": "Owned paints aren't deleted; set the quantity to 0 instead.",
+    "not_on_wishlist": "That paint isn't on your wishlist.",
+    "invalid_csv": "That file can't be imported."
   },
   "primevue": {
     "accept": "Yes",
@@ -296,5 +300,135 @@
     "primed": "Primed",
     "wip": "Work in progress",
     "done": "Done"
+  },
+  "paints": {
+    "title": "Paints",
+    "views": {
+      "search": "Search",
+      "wishlist": "Wishlist"
+    },
+    "searchPlaceholder": "Search by name or code",
+    "new": "New paint",
+    "import": {
+      "title": "Import paints",
+      "help": "Import a CSV exported from the PaintVault app, or any file with these columns. Only brand and name are required.",
+      "columns": "brand, range, type, manufacturerCode, name, barcode, collectionQuantity, hex",
+      "quantityHelp": "collectionQuantity above 0 sets how many you own; 0 or empty only adds the paint to the catalog.",
+      "choose": "Choose CSV file",
+      "sample": "Download sample CSV",
+      "importing": "Importing…",
+      "report": {
+        "title": "Import finished: {file}",
+        "rows": "Rows read",
+        "created": "Paints created",
+        "updated": "Paints updated",
+        "owned": "Owned quantities set",
+        "errors": "Rows not imported",
+        "line": "Line {line}"
+      },
+      "rowErrors": {
+        "missing_brand": "The brand is empty",
+        "missing_name": "The name is empty",
+        "invalid_quantity": "The quantity isn't a whole number",
+        "validation_failed": "Some values aren't valid: {fields}",
+        "unknown": "This row couldn't be imported"
+      },
+      "invalid": {
+        "missing_columns": "The file is missing these columns: {columns}",
+        "malformed": "The file couldn't be read. Check the quotes near line {line}.",
+        "empty": "The file is empty.",
+        "too_large": "The file is too big (5 MB maximum).",
+        "not_a_file": "Choose a CSV file to import."
+      }
+    },
+    "filters": {
+      "toggle": "Filters",
+      "brand": "Brand",
+      "range": "Range",
+      "type": "Type",
+      "state": "Stock",
+      "clear": "Clear filters",
+      "states": {
+        "owned": "I own it",
+        "wishlist": "On my wishlist"
+      }
+    },
+    "ownedCount": "×{count}",
+    "owned": "Owned",
+    "wishlisted": "Wishlist",
+    "noRange": "No range",
+    "addOwned": "+ Owned",
+    "addWishlist": "♥ Wishlist",
+    "addedOwned": "{name}: you now have {count}",
+    "addedWishlist": "{name} added to your wishlist",
+    "alreadyOwned": "You already own {count} of {name}",
+    "empty": {
+      "title": "No paints yet",
+      "description": "Import your PaintVault CSV, or add a paint by hand."
+    },
+    "noResults": "No paints match your search or filters.",
+    "wishlist": {
+      "empty": {
+        "title": "Your wishlist is empty",
+        "description": "Add paints from the search, and tick them off here when you buy them."
+      },
+      "bought": "Bought it",
+      "boughtDone": "{name} moved to your paints",
+      "remove": "Remove from wishlist",
+      "removed": "{name} removed from your wishlist",
+      "count": "no paints | 1 paint | {count} paints"
+    },
+    "detail": {
+      "stock": "My stock",
+      "bottles": "Bottles I own",
+      "onWishlist": "On my wishlist",
+      "addToWishlist": "Add to wishlist",
+      "removeFromWishlist": "Remove from wishlist",
+      "notes": "Notes",
+      "brand": "Brand",
+      "range": "Range",
+      "type": "Type",
+      "code": "Code",
+      "barcode": "Barcode",
+      "color": "Color",
+      "noColor": "No color set",
+      "colorHint": "Approximate, for reference only",
+      "deleteConfirm": "Delete the paint “{name}”?",
+      "deleted": "Paint deleted"
+    },
+    "form": {
+      "newTitle": "New paint",
+      "editTitle": "Edit paint",
+      "brand": "Brand",
+      "range": "Range",
+      "type": "Type",
+      "code": "Manufacturer code",
+      "name": "Name",
+      "barcode": "Barcode",
+      "hex": "Color (hex)",
+      "hexHint": "Optional and approximate, for example #C0392B",
+      "none": "None",
+      "chooseBrandFirst": "Choose a brand first",
+      "addNew": "Add new",
+      "newName": "Name of the new {kind}",
+      "kinds": {
+        "brand": "brand",
+        "range": "range",
+        "type": "type"
+      }
+    },
+    "catalog": {
+      "title": "Brands, ranges & types",
+      "subtitle": "Rename or remove the brands, ranges and paint types created by imports or by hand.",
+      "brands": "Brands and ranges",
+      "types": "Paint types",
+      "newBrand": "New brand",
+      "newType": "New type",
+      "newRange": "New range for {brand}",
+      "empty": "Nothing here yet. Import a CSV or add a paint.",
+      "noRanges": "No ranges",
+      "renameTitle": "Rename {name}",
+      "deleteConfirm": "Delete “{name}”?"
+    }
   }
 }

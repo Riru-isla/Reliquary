@@ -59,7 +59,35 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/views/collection/BoxFormView.vue'),
         props: true,
       },
+      { path: 'paints', name: 'paints', component: () => import('@/views/PaintsView.vue') },
+      {
+        path: 'paints/new',
+        name: 'paint-new',
+        component: () => import('@/views/paints/PaintFormView.vue'),
+      },
+      {
+        path: 'paints/import',
+        name: 'paint-import',
+        component: () => import('@/views/paints/PaintImportView.vue'),
+      },
+      {
+        path: 'paints/:id',
+        name: 'paint',
+        component: () => import('@/views/paints/PaintDetailView.vue'),
+        props: true,
+      },
+      {
+        path: 'paints/:id/edit',
+        name: 'paint-edit',
+        component: () => import('@/views/paints/PaintFormView.vue'),
+        props: true,
+      },
       { path: 'more', name: 'more', component: () => import('@/views/MoreView.vue') },
+      {
+        path: 'more/paint-catalog',
+        name: 'paint-catalog',
+        component: () => import('@/views/paints/PaintCatalogView.vue'),
+      },
       {
         path: 'more/games',
         name: 'games-factions',

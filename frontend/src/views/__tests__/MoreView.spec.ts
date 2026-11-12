@@ -36,6 +36,14 @@ describe('MoreView', () => {
     expect(wrapper.get('[data-test="games-link"]').attributes('href')).toBe('/more/games')
   })
 
+  it('links to brands, ranges & types', () => {
+    const { wrapper } = mountWithPlugins(MoreView)
+
+    expect(wrapper.get('[data-test="paint-catalog-link"]').attributes('href')).toBe(
+      '/more/paint-catalog',
+    )
+  })
+
   it('switches the theme', async () => {
     const { wrapper } = mountWithPlugins(MoreView)
     const buttons = wrapper.get('[data-test="theme"]').findAll('button')

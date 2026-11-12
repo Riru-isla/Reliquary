@@ -16,7 +16,9 @@ const apiProxy = { '/api': railsTarget, '/rails/active_storage': railsTarget }
 export default defineConfig({
   plugins: [
     vue(),
-    vueDevTools(),
+    // The DevTools button floats over the bottom tab bar on phones, so it's opt-in:
+    // VITE_DEVTOOLS=1 bin/dev
+    ...(process.env.VITE_DEVTOOLS ? [vueDevTools()] : []),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],

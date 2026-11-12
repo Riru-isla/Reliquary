@@ -11,7 +11,7 @@ export interface Tab {
 // Order and names from 00-foundation, "Decisions" (names are provisional).
 export const TABS: readonly Tab[] = [
   { name: 'collection', labelKey: 'nav.collection', icon: Boxes, enabled: true },
-  { name: 'paints', labelKey: 'nav.paints', icon: Palette, enabled: false },
+  { name: 'paints', labelKey: 'nav.paints', icon: Palette, enabled: true },
   { name: 'workbench', labelKey: 'nav.workbench', icon: Brush, enabled: false },
   { name: 'assistant', labelKey: 'nav.assistant', icon: Sparkles, enabled: false },
   { name: 'more', labelKey: 'nav.more', icon: Ellipsis, enabled: true },

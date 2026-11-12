@@ -9,10 +9,13 @@ describe('AppNav', () => {
     await router.isReady()
 
     const links = wrapper.findAll('a')
-    expect(links.map((link) => link.text())).toEqual(['Collection', 'More'])
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/collection', '/more'])
+    expect(links.map((link) => link.text())).toEqual(['Collection', 'Paints', 'More'])
+    expect(links.map((link) => link.attributes('href'))).toEqual([
+      '/collection',
+      '/paints',
+      '/more',
+    ])
     expect(TABS.filter((tab) => !tab.enabled).map((tab) => tab.name)).toEqual([
-      'paints',
       'workbench',
       'assistant',
     ])

@@ -14,6 +14,9 @@ const KNOWN_ERRORS = [
   'empty_box',
   'invalid_quantity',
   'invalid_file',
+  'owned_stock',
+  'not_on_wishlist',
+  'invalid_csv',
 ] as const
 
 // Short confirmation and error messages at the bottom of the screen.

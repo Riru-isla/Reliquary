@@ -1,6 +1,6 @@
 # 02 · Paint Vault
 
-**Status:** building
+**Status:** building (all checks pass except importing your real PaintVault CSV files, waiting for them; see Implementation notes)
 **Depends on:** 00
 
 ## Purpose
@@ -83,9 +83,33 @@ None. All resolved on 2026-11-11.
 
 ## Done when
 - [ ] Importing an existing PaintVault CSV (`;`-delimited) creates the paints, the missing brands/ranges/types, and the owned quantities; the report shows the counts.
-- [ ] Searching by name or code shows owned/wishlist status for each result; adding an owned paint to the wishlist shows the duplicate warning.
-- [ ] Request specs for every endpoint (including cross-account attempts) and for import edge cases (delimiter, BOM, missing columns, duplicate rows).
-- [ ] Playwright: search a paint, add it to the wishlist, tap "Bought it", and see it owned.
+- [x] Searching by name or code shows owned/wishlist status for each result; adding an owned paint to the wishlist shows the duplicate warning.
+- [x] Request specs for every endpoint (including cross-account attempts) and for import edge cases (delimiter, BOM, missing columns, duplicate rows).
+- [x] Playwright: search a paint, add it to the wishlist, tap "Bought it", and see it owned.
 
 ## Implementation notes
-_To be filled in._
+Built on 2026-11-12.
+
+**Backend**
+- Models in `Painting::`: `Brand` (paint_brands), `PaintRange` (paint_ranges), `PaintType` (paint_types), `Paint`, `Stock` (paint_stock), `Import` (paint_imports). Ranges and types aren't called `Range`/`Type`: `Painting::Range` would hide Ruby's own `Range` inside the namespace.
+- Identity (decisions 2 and 12): validation plus two partial unique indexes, `(brand, COALESCE(range, 0), code)` when there is a code, `(brand, COALESCE(range, 0), lower(name))` otherwise; discarded paints don't count. Codes are stored upper-cased; `hex` is normalized to `#RRGGBB` (a check constraint enforces the format); a range must belong to the paint's brand (`wrong_brand`).
+- Stock: one row per paint and state. `POST /paint_stock { paint_id, state, quantity }`: owned adds bottles (1 by default); wishlist is idempotent and returns `meta.already_owned` for the duplicate warning. `PATCH` sets quantity (owned may go to 0) and notes. `DELETE` only for wishlist rows (owned → `owned_stock`). `POST /paint_stock/:id/bought` destroys the wishlist row and adds 1 owned in one transaction (`not_on_wishlist` otherwise).
+- `GET /paints?q=&brand_id=&range_id=&type_id=&state=`: `q` matches name or code; every result has `owned { stock_id, quantity, notes }` and `wishlist { stock_id, notes }`. `state=owned` means quantity > 0.
+- Brands, ranges and types: index/create/update/destroy; removal is a soft delete, refused (`in_use`) while paints (or ranges, for a brand) use them.
+- Import (`Painting::CsvImport`): header names case-insensitive with spaces/underscores ignored (`manufacturerCode` = `manufacturer_code`); `,` or `;` picked from the header line; BOM stripped; Windows-1252 files converted to UTF-8; only `brand` and `name` columns are required. Each row runs in its own savepoint: a bad row is reported (`missing_brand`, `missing_name`, `invalid_quantity`, or `validation_failed` with field details) and skipped. Whole-file problems answer `invalid_csv` with `reason`: `missing_columns`, `malformed` (line), `empty`, `too_large` (5 MB), `not_a_file`. Matching rows count as "updated" whether or not anything changed. `collectionQuantity` > 0 sets owned exactly.
+- `GET /paint_imports/sample.csv` serves invented paints in the iOS format (+ hex); the importer accepts it (tested).
+- `csv` gem added (approved). Demo seed: 3 invented brands, 13 paints, owned and wishlisted (one both).
+- 197 backend specs, 100% line coverage.
+
+**Frontend**
+- Paints tab enabled. Search first, with a Search | Wishlist switch kept in the URL (`?view=wishlist`). Each result: swatch (only when a hex exists), brand › range · type · code, owned count badge, wishlist heart, "+ Owned" and "♥ Wishlist" buttons. Adding an owned paint to the wishlist shows a warning toast "You already own N of …" (still added).
+- Wishlist ("store mode"): every wishlisted paint, grouped by brand › range, big "Bought it" buttons, remove (×). Online only (decision 7).
+- Paint detail: fields, approximate colour, bottles owned (number field, can be 0), wishlist toggle, edit, delete. Form: brand/range/type pickers with inline "add new", code, name, barcode, hex with a live preview. Import screen: column help, sample download, report with per-line errors. Brands, ranges & types management under More (add, rename, delete).
+- 145 Vitest tests. Playwright: "search → wishlist → Bought it → owned → duplicate warning" and "import an iOS-format CSV and see the report".
+
+**Found and fixed along the way**
+- The Vue DevTools button floated over the middle tab of the bottom bar (now Paints), making it impossible to tap on a phone. It's now opt-in: `VITE_DEVTOOLS=1 bin/dev`.
+- "Bought it" returned a stale wishlist flag in its response (database was right); `tag_names` failed depending on attribute order (fixed in module 01 code while seeding).
+
+**Follow-ups**
+- Import your real PaintVault CSV files (the user will share the folder). They will be imported into the separate e2e database only, never copied into the project; then tick the first "Done when" check.
