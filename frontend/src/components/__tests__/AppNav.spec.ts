@@ -31,7 +31,7 @@ describe('AppNav', () => {
 
     const footer = wrapper.get('.app-nav__footer')
     expect(footer.find('[data-test="attention-bell"]').exists()).toBe(true)
-    expect(footer.findAll('a').map((link) => link.text())).toEqual(['More'])
+    expect(footer.findAll('a, button').map((item) => item.text())).toEqual(['More', 'Alerts'])
   })
 
   it('labels the navigation and marks the active tab', async () => {

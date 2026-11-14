@@ -5,7 +5,7 @@ import AttentionBell from '@/components/AttentionBell.vue'
 import { visibleTabs } from '@/navigation/tabs'
 
 // Bottom tab bar on phones, side rail on wider screens (same links, CSS decides).
-// On the rail, More sits at the bottom next to the attention bell; on phones the
+// On the rail, More sits at the bottom with the attention bell to its right; on phones the
 // bar is unchanged for now and has no bell (01-collection, "attention bell").
 const { t } = useI18n()
 const tabs = visibleTabs()
@@ -28,7 +28,6 @@ const moreTab = computed(() => tabs.find((tab) => tab.name === 'more'))
       </RouterLink>
     </div>
     <div class="app-nav__group app-nav__footer">
-      <AttentionBell class="app-nav__bell" />
       <RouterLink
         v-if="moreTab"
         :to="{ name: moreTab.name }"
@@ -38,6 +37,7 @@ const moreTab = computed(() => tabs.find((tab) => tab.name === 'more'))
         <component :is="moreTab.icon" :size="24" aria-hidden="true" />
         <span class="app-nav__label">{{ t(moreTab.labelKey) }}</span>
       </RouterLink>
+      <AttentionBell class="app-nav__bell" />
     </div>
   </nav>
 </template>
@@ -105,7 +105,7 @@ const moreTab = computed(() => tabs.find((tab) => tab.name === 'more'))
     height: 4.5rem;
   }
 
-  /* More and the bell share the bottom row. */
+  /* More (left) and the bell (right) share the bottom row. */
   .app-nav__footer {
     flex-direction: row;
     justify-content: space-evenly;
