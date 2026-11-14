@@ -10,6 +10,7 @@ import * as api from '@/api/collection'
 import type { CatalogItemDetail, OwnedItem } from '@/api/collection'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import ListItem from '@/components/ui/ListItem.vue'
+import AttentionDot from '@/components/ui/AttentionDot.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import AddPurchaseDialog, {
   type PurchaseInput,
@@ -17,6 +18,7 @@ import AddPurchaseDialog, {
 import PhotoUploadButton from '@/components/collection/PhotoUploadButton.vue'
 import RemovePurchaseDialog from '@/components/collection/RemovePurchaseDialog.vue'
 import { useNotify } from '@/composables/useNotify'
+import { useAttentionStore } from '@/stores/attention'
 import { formatDate } from '@/i18n/format'
 
 const props = defineProps<{ id: string }>()
@@ -25,6 +27,7 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const confirm = useConfirm()
 const notify = useNotify()
+const attention = useAttentionStore()
 
 const item = ref<CatalogItemDetail | null>(null)
 const loadError = ref<unknown>(null)
@@ -57,6 +60,16 @@ const classification = computed(() =>
 const missing = computed(() =>
   item.value?.missing_fields.map((field) => t(`collection.missing.${field}`)).join(', '),
 )
+// A stub's missing fields get a yellow dot explaining what completes it ("attention bell").
+const needs = (field: 'photo' | 'game' | 'faction') =>
+  item.value?.status === 'stub' && item.value.missing_fields.includes(field)
+type DotField = 'photo' | 'game' | 'faction' | 'classification'
+const dot = (field: DotField) =>
+  t('collection.missing.dot', { what: t(`collection.missing.what.${field}`) })
+const classificationHint = computed(() => {
+  if (needs('game') && needs('faction')) return dot('classification')
+  return dot(needs('game') ? 'game' : 'faction')
+})
 
 function purchaseTitle(purchase: OwnedItem) {
   return purchase.product
@@ -84,8 +97,13 @@ async function withSaving(action: () => Promise<void>) {
 async function upload(file: File) {
   uploading.value = true
   try {
+    const wasStub = item.value?.status === 'stub'
     await api.uploadPhoto('CatalogItem', Number(props.id), file)
     await load()
+    if (wasStub && item.value?.status === 'reviewed') {
+      notify.success(t('collection.missing.completed', { name: item.value.name }))
+    }
+    void attention.load()
   } catch (error) {
     notify.error(error)
   } finally {
@@ -182,7 +200,10 @@ onMounted(load)
         </span>
       </div>
       <dl class="detail__facts">
-        <dt>{{ t('collection.model.classification') }}</dt>
+        <dt>
+          {{ t('collection.model.classification')
+          }}<AttentionDot v-if="needs('game') || needs('faction')" :hint="classificationHint" />
+        </dt>
         <dd data-test="classification">
           {{ classification.join(' › ') || t('collection.unclassified') }}
         </dd>
@@ -197,7 +218,10 @@ onMounted(load)
     </section>
 
     <section class="section">
-      <h2 class="section__title">{{ t('collection.model.photos') }}</h2>
+      <h2 class="section__title">
+        {{ t('collection.model.photos')
+        }}<AttentionDot v-if="needs('photo')" :hint="dot('photo')" />
+      </h2>
       <ul v-if="item.photos.length" class="list-reset detail__photos" data-test="photos">
         <li v-for="photo in item.photos" :key="photo.id" class="detail__photo">
           <a :href="photo.urls.full" target="_blank" rel="noopener">

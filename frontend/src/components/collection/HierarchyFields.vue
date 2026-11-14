@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import { Plus } from 'lucide-vue-next'
+import AttentionDot from '@/components/ui/AttentionDot.vue'
 import { useHierarchyStore } from '@/stores/hierarchy'
 import { useNotify } from '@/composables/useNotify'
 
@@ -14,11 +15,16 @@ export interface HierarchyValue {
   subfaction_id: number | null
 }
 
-type Level = 'game' | 'faction' | 'subfaction'
-
 // Game, faction and subfaction pickers, each filtered by the level above.
 // With `allowCreate`, each level can add a new entry inline (01-collection, decision 8).
-const props = defineProps<{ modelValue: HierarchyValue; allowCreate?: boolean; idPrefix: string }>()
+// `attention` puts a yellow dot with that hint on a level's label ("attention bell").
+type Level = 'game' | 'faction' | 'subfaction'
+const props = defineProps<{
+  modelValue: HierarchyValue
+  allowCreate?: boolean
+  idPrefix: string
+  attention?: Partial<Record<Level, string>>
+}>()
 const emit = defineEmits<{ 'update:modelValue': [HierarchyValue] }>()
 
 const { t } = useI18n()
@@ -96,7 +102,10 @@ const levels = computed(() => [
 <template>
   <div class="hierarchy-fields">
     <div v-for="field in levels" :key="field.level" class="form-field">
-      <label :for="`${idPrefix}-${field.level}`">{{ t(`collection.form.${field.level}`) }}</label>
+      <label :for="`${idPrefix}-${field.level}`"
+        >{{ t(`collection.form.${field.level}`) }}
+        <AttentionDot v-if="attention?.[field.level]" :hint="attention[field.level]!"
+      /></label>
       <div class="hierarchy-fields__row">
         <Select
           :input-id="`${idPrefix}-${field.level}`"

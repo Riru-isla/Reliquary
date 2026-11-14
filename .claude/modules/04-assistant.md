@@ -12,7 +12,7 @@ A conversational assistant that does data entry for me ("I just bought this box"
 - `ai_conversations` / `ai_messages`, so chats survive reloads.
 - `POST /ai/chat` (SSE) and `POST /ai/confirmations/:id`.
 - The "I just bought a box" wizard (section 7.3).
-- Pending queue: the stub list, per-field suggestions with similar-item examples, a quick-review mode, `suggestion_logs`, and a count badge in the navigation.
+- Pending queue: the stub list, per-field suggestions with similar-item examples, a quick-review mode, `suggestion_logs`. (The navigation reminder already exists: the bell's yellow dot and its Models section, see 01-collection "attention bell"; the queue should be reachable from there.)
 - Eval harness: `rake ai:eval` with about 20 synthetic cases, running against a mock provider in CI.
 
 ## Screens (to deep-dive)

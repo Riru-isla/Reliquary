@@ -23,7 +23,8 @@
     "paints": "Paints",
     "workbench": "Workbench",
     "assistant": "Assistant",
-    "more": "More"
+    "more": "More",
+    "alerts": "Alerts"
   },
   "auth": {
     "login": {
@@ -75,7 +76,17 @@
       "name": "name",
       "photo": "photo",
       "game": "game",
-      "faction": "faction"
+      "faction": "faction",
+      "dot": "Add {what} to complete this model. Once it has a photo, a game and a faction, it's no longer a stub and leaves your alerts.",
+      "what": {
+        "name": "a name",
+        "photo": "a photo",
+        "game": "its game",
+        "faction": "its faction",
+        "classification": "its game and faction"
+      },
+      "photoOnPage": "Photos are added on the model's page.",
+      "completed": "{name} is complete and left your alerts"
     },
     "unclassified": "Not classified yet",
     "owned": {
@@ -622,6 +633,16 @@
       "deleted": "Recipe deleted",
       "noSteps": "No steps yet.",
       "stepsCount": "no steps | 1 step | {count} steps"
+    }
+  },
+  "attention": {
+    "bell": "Alerts",
+    "bellPending": "Alerts: 1 thing needs your attention | Alerts: {count} things need your attention",
+    "title": "Needs your attention",
+    "allClear": "Nothing needs your attention right now.",
+    "more": "And {count} more",
+    "sections": {
+      "models": "Models"
     }
   }
 }

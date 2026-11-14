@@ -23,7 +23,8 @@
     "paints": "Pinturas",
     "workbench": "Mesa de trabajo",
     "assistant": "Asistente",
-    "more": "Más"
+    "more": "Más",
+    "alerts": "Avisos"
   },
   "auth": {
     "login": {
@@ -75,7 +76,17 @@
       "name": "nombre",
       "photo": "foto",
       "game": "juego",
-      "faction": "facción"
+      "faction": "facción",
+      "dot": "Añade {what} para completar este modelo. Cuando tenga foto, juego y facción, dejará de ser un borrador y saldrá de tus avisos.",
+      "what": {
+        "name": "un nombre",
+        "photo": "una foto",
+        "game": "su juego",
+        "faction": "su facción",
+        "classification": "su juego y facción"
+      },
+      "photoOnPage": "Las fotos se añaden en la página del modelo.",
+      "completed": "{name} está completo y sale de tus avisos"
     },
     "unclassified": "Sin clasificar",
     "owned": {
@@ -622,6 +633,16 @@
       "deleted": "Receta eliminada",
       "noSteps": "Aún no hay pasos.",
       "stepsCount": "sin pasos | 1 paso | {count} pasos"
+    }
+  },
+  "attention": {
+    "bell": "Avisos",
+    "bellPending": "Avisos: 1 cosa necesita tu atención | Avisos: {count} cosas necesitan tu atención",
+    "title": "Necesita tu atención",
+    "allClear": "Ahora mismo no hay nada pendiente.",
+    "more": "Y {count} más",
+    "sections": {
+      "models": "Modelos"
     }
   }
 }

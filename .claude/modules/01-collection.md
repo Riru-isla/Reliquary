@@ -127,6 +127,24 @@ None. All resolved on 2026-11-10.
 - [x] Model specs for the snapshot rule, the faction/game rules and completeness. Request specs for every endpoint, including cross-account attempts.
 - [x] Playwright: "add a box by hand".
 
+## Review change: the attention bell (agreed 2026-11-15)
+Quick stubs (made from the Workbench or a box form) need a gentle reminder that they can be completed. Agreed with the user; desktop only for now (the phone layout comes later).
+- **Navigation (desktop rail):** Collection, Paints, Workbench stay at the top; **More** moves to the bottom of the rail and shares that row with a **bell**. On phones nothing changes yet (More stays in the tab bar, no bell).
+- **The dot:** when anything needs attention, the bell shows a **small yellow dot**: no number, no red, nothing flashing (the user finds loud badges distracting).
+- **The list:** clicking the bell opens a panel, "Needs your attention", **grouped by section** (Models now; Boxes, Schemes… later, when they get rules). Each entry shows the name and what's missing, and opens that record's page. Empty sections are hidden; with nothing left it says so. A section lists up to 20 entries and says how many more there are.
+- **Models rule:** a model needs attention while it's a **stub** (missing any of name, photo, game, faction, as today). Completing it promotes it to `reviewed` on save or photo upload (existing rule, decision 13), which removes it from the list.
+- **On the model's page and form:** each missing field gets a **small yellow dot** with an explanation on hover/focus: what's needed to complete the model and that it then leaves the reminders.
+- **API:** `GET /attention` → `{ data: { total, sections: [{ key, total, items: [{ id, name, missing_fields }] }] } }`. Sections are a fixed list in code, so new ones are added without changing the shape.
+- Module 04's "count badge in the navigation" becomes this dot; its pending queue and suggestions will be reachable from the Models section.
+
+**Built (2026-11-15):**
+- Backend: `Attention` (app/services) with a `SECTIONS` map (only `models` for now: kept stubs, newest first, up to 20 listed + full `total`); `GET /api/v1/attention`. Empty sections are returned and hidden by the UI.
+- Frontend: `AttentionBell` (bell + yellow dot, label "Alerts", PrimeVue Popover panel; entries are plain links so they can open in a new tab), `stores/attention` (refreshed on every route change and after a photo upload; a failed refresh keeps the last state silently), `AttentionDot` (yellow dot with a PrimeVue tooltip; `role="img"` + `aria-label` for screen readers; the Tooltip directive is now registered app-wide). Token `--app-attention` (yellow-500 light / yellow-400 dark).
+- Dots: model page (classification line for game/faction, Photos heading), model form (Game and Faction labels through `HierarchyFields`' new `attention` prop, plus "Photos are added on the model's page"). They disappear live as the fields are filled. Completing a stub (form save or photo upload) shows "{name} is complete and left your alerts".
+- Fixed while building: the model edit form could overwrite a game/faction picked before the model finished loading; the form now appears once loaded.
+- Tests: request spec (order, other accounts, discarded, limit, empty, auth), Vitest for the bell (dot, label, sections, "And N more", navigation, failed refresh), the dots (page, form, live updates, reviewed models), the nav layout; Playwright: stub → bell → page dots + tooltip → game/faction inline → photo → gone from the bell (desktop).
+- Note: the app's accent color is also yellow (buttons), so the dot uses the same family; it can be changed in one token if it blends in too much.
+
 ## Implementation notes
 Built on 2026-11-12.
 

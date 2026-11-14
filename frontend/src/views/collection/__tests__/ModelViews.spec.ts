@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import * as api from '@/api/collection'
+import * as attentionApi from '@/api/attention'
 import { ApiError } from '@/api/client'
 import ModelDetailView from '@/views/collection/ModelDetailView.vue'
 import ModelFormView from '@/views/collection/ModelFormView.vue'
@@ -22,6 +23,15 @@ vi.mock('@/api/collection', async (original) => ({
   listFactions: vi.fn<(...args: unknown[]) => unknown>().mockResolvedValue([]),
   listSubfactions: vi.fn<(...args: unknown[]) => unknown>().mockResolvedValue([]),
 }))
+
+vi.mock('@/api/attention', () => ({
+  getAttention: vi
+    .fn<(...args: unknown[]) => unknown>()
+    .mockResolvedValue({ total: 0, sections: [] }),
+}))
+
+const toastAdd = vi.fn<(message: { severity: string; summary: string }) => void>()
+vi.mock('primevue/usetoast', () => ({ useToast: () => ({ add: toastAdd }) }))
 
 const confirmRequire = vi.fn<(options: ConfirmOptions) => void>()
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
@@ -237,6 +247,18 @@ describe('ModelFormView', () => {
     )
   })
 
+  it('shows the fields only once the model is loaded, so nothing typed is overwritten', async () => {
+    let resolve!: (item: typeof MODEL) => void
+    vi.mocked(api.getCatalogItem).mockReturnValue(new Promise((done) => (resolve = done)))
+    const { wrapper } = mountWithPlugins(ModelFormView, { props: { id: '5' } })
+    await flushPromises()
+    expect(wrapper.find('[data-test="model-form"]').exists()).toBe(false)
+
+    resolve(structuredClone(MODEL))
+    await flushPromises()
+    expect((wrapper.get('#model-name').element as HTMLInputElement).value).toBe('Rider')
+  })
+
   it('shows a load error, and cancel goes back', async () => {
     vi.mocked(api.getCatalogItem).mockRejectedValue(new ApiError(404, 'not_found', ''))
     const { wrapper, router } = mountWithPlugins(ModelFormView, { props: { id: '5' } })
@@ -248,5 +270,119 @@ describe('ModelFormView', () => {
       .find((b) => b.text() === 'Cancel')!
       .trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/collection/models/5'))
+  })
+})
+
+describe('attention dots on a stub', () => {
+  const PHOTO = {
+    id: 8,
+    caption: null,
+    stage: null,
+    taken_at: null,
+    urls: { thumb: '/t.jpg', medium: '/m.jpg', full: '/f.jpg' },
+  }
+  const STUB = {
+    ...MODEL,
+    game: null,
+    faction: null,
+    missing_fields: ['photo', 'game', 'faction'] as api.MissingField[],
+  }
+  const dots = (wrapper: {
+    findAll: (s: string) => { attributes: (a: string) => string | undefined }[]
+  }) => wrapper.findAll('[data-test="attention-dot"]').map((dot) => dot.attributes('aria-label'))
+
+  it('marks the missing fields on the page, explaining what completes the model', async () => {
+    vi.mocked(api.getCatalogItem).mockResolvedValue(structuredClone(STUB))
+    const { wrapper } = await mountDetail()
+
+    expect(dots(wrapper)).toEqual([
+      "Add its game and faction to complete this model. Once it has a photo, a game and a faction, it's no longer a stub and leaves your alerts.",
+      "Add a photo to complete this model. Once it has a photo, a game and a faction, it's no longer a stub and leaves your alerts.",
+    ])
+  })
+
+  it('names only the missing level, and shows no dots on a complete model', async () => {
+    vi.mocked(api.getCatalogItem).mockResolvedValueOnce({
+      ...STUB,
+      game: { id: 1, name: 'Infinity' },
+      missing_fields: ['faction'],
+    })
+    const { wrapper } = await mountDetail()
+    expect(dots(wrapper)).toEqual([expect.stringMatching(/^Add its faction to complete/)])
+
+    // A reviewed model that lost its photo stays reviewed (decision 13): no dots.
+    vi.mocked(api.getCatalogItem).mockResolvedValueOnce({ ...STUB, status: 'reviewed' })
+    const reviewed = (await mountDetail()).wrapper
+    expect(dots(reviewed)).toEqual([])
+  })
+
+  it('says so when a photo completes the model, and refreshes the bell', async () => {
+    vi.mocked(api.uploadPhoto).mockResolvedValue({} as never)
+    vi.mocked(api.getCatalogItem)
+      .mockResolvedValueOnce(structuredClone(MODEL))
+      .mockResolvedValueOnce({ ...MODEL, status: 'reviewed', missing_fields: [], photos: [PHOTO] })
+    const { wrapper } = await mountDetail()
+    vi.mocked(attentionApi.getAttention).mockClear()
+
+    wrapper
+      .getComponent({ name: 'PhotoUploadButton' })
+      .vm.$emit('selected', new File(['x'], 'a.jpg'))
+    await flushPromises()
+
+    expect(toastAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ summary: 'Rider is complete and left your alerts' }),
+    )
+    expect(attentionApi.getAttention).toHaveBeenCalled()
+    expect(dots(wrapper)).toEqual([])
+  })
+
+  it('marks game, faction and photo on the form until they are filled in', async () => {
+    vi.mocked(api.getCatalogItem).mockResolvedValue(structuredClone(STUB))
+    vi.mocked(api.updateCatalogItem).mockResolvedValue({ ...STUB, status: 'stub' })
+    const { wrapper } = mountWithPlugins(ModelFormView, { props: { id: '5' } })
+    await flushPromises()
+
+    expect(dots(wrapper)).toEqual([
+      expect.stringMatching(/^Add its game to complete/),
+      expect.stringMatching(/^Add its faction to complete/),
+      expect.stringMatching(/^Add a photo to complete/),
+    ])
+    expect(wrapper.get('[data-test="photo-hint"]').text()).toBe(
+      "Photos are added on the model's page.",
+    )
+
+    wrapper
+      .getComponent({ name: 'HierarchyFields' })
+      .vm.$emit('update:modelValue', { game_id: 1, faction_id: 10, subfaction_id: null })
+    await flushPromises()
+    expect(dots(wrapper)).toEqual([expect.stringMatching(/^Add a photo to complete/)])
+
+    // Still a stub (no photo): a plain "Saved".
+    await wrapper.get('[data-test="model-form"]').trigger('submit')
+    await flushPromises()
+    expect(toastAdd).toHaveBeenLastCalledWith(expect.objectContaining({ summary: 'Saved' }))
+  })
+
+  it('says so when saving the form completes the model, and has no dots once reviewed', async () => {
+    vi.mocked(api.getCatalogItem).mockResolvedValueOnce({
+      ...STUB,
+      photos: [PHOTO],
+      missing_fields: ['game', 'faction'],
+    })
+    vi.mocked(api.updateCatalogItem).mockResolvedValue({ ...MODEL, status: 'reviewed' })
+    const { wrapper } = mountWithPlugins(ModelFormView, { props: { id: '5' } })
+    await flushPromises()
+    expect(wrapper.find('[data-test="photo-hint"]').exists()).toBe(false)
+
+    await wrapper.get('[data-test="model-form"]').trigger('submit')
+    await flushPromises()
+    expect(toastAdd).toHaveBeenLastCalledWith(
+      expect.objectContaining({ summary: 'Rider is complete and left your alerts' }),
+    )
+
+    vi.mocked(api.getCatalogItem).mockResolvedValueOnce({ ...MODEL, status: 'reviewed' })
+    const reviewed = mountWithPlugins(ModelFormView, { props: { id: '5' } }).wrapper
+    await flushPromises()
+    expect(dots(reviewed)).toEqual([])
   })
 })

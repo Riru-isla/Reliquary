@@ -8,6 +8,7 @@ import Message from 'primevue/message'
 import Select from 'primevue/select'
 import * as api from '@/api/collection'
 import { KINDS, type Kind } from '@/api/collection'
+import AttentionDot from '@/components/ui/AttentionDot.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import HierarchyFields, { type HierarchyValue } from '@/components/collection/HierarchyFields.vue'
 import TagInput from '@/components/collection/TagInput.vue'
@@ -29,8 +30,24 @@ const hierarchy = ref<HierarchyValue>({ game_id: null, faction_id: null, subfact
 const tags = ref<string[]>([])
 const saving = ref(false)
 const error = ref<string | null>(null)
+// A new model, or one still a stub: its missing fields get a yellow dot ("attention bell").
+const stub = ref(true)
+const photoMissing = ref(true)
+// When editing, the fields appear once the model is loaded: picking a game before
+// that would be overwritten by the loaded values.
+const ready = ref(props.id === undefined)
 
 const editing = computed(() => props.id !== undefined)
+const dot = (field: 'name' | 'photo' | 'game' | 'faction') =>
+  t('collection.missing.dot', { what: t(`collection.missing.what.${field}`) })
+const attention = computed(() =>
+  stub.value
+    ? {
+        ...(hierarchy.value.game_id ? {} : { game: dot('game') }),
+        ...(hierarchy.value.faction_id ? {} : { faction: dot('faction') }),
+      }
+    : {},
+)
 const kindOptions = computed(() =>
   KINDS.map((value) => ({ value, label: t(`collection.kinds.${value}`) })),
 )
@@ -48,8 +65,12 @@ onMounted(async () => {
       subfaction_id: item.subfaction?.id ?? null,
     }
     tags.value = item.tags.map((tag) => tag.name)
+    stub.value = item.status === 'stub'
+    photoMissing.value = item.missing_fields.includes('photo')
   } catch (caught) {
     error.value = notify.errorText(caught)
+  } finally {
+    ready.value = true
   }
 })
 
@@ -66,7 +87,11 @@ async function save() {
     const saved = props.id
       ? await api.updateCatalogItem(Number(props.id), input)
       : await api.createCatalogItem(input)
-    notify.success(t('common.saved'))
+    if (stub.value && editing.value && saved.status === 'reviewed') {
+      notify.success(t('collection.missing.completed', { name: saved.name }))
+    } else {
+      notify.success(t('common.saved'))
+    }
     await router.replace({ name: 'model', params: { id: saved.id } })
   } catch (caught) {
     error.value = notify.errorText(caught)
@@ -87,7 +112,7 @@ const backTo = computed(() =>
     :title="editing ? t('collection.form.editTitle') : t('collection.form.newTitle')"
     :back-to="backTo"
   />
-  <form class="form" novalidate data-test="model-form" @submit.prevent="save">
+  <form v-if="ready" class="form" novalidate data-test="model-form" @submit.prevent="save">
     <Message v-if="error" severity="error" role="alert">{{ error }}</Message>
 
     <div class="form-field">
@@ -109,7 +134,10 @@ const backTo = computed(() =>
       />
     </div>
 
-    <HierarchyFields v-model="hierarchy" id-prefix="model" allow-create />
+    <HierarchyFields v-model="hierarchy" id-prefix="model" allow-create :attention="attention" />
+    <p v-if="stub && photoMissing" class="muted model-form__photo" data-test="photo-hint">
+      <AttentionDot :hint="dot('photo')" />{{ t('collection.missing.photoOnPage') }}
+    </p>
 
     <div class="form-field">
       <label for="model-tags">{{ t('collection.form.tags') }}</label>
@@ -122,3 +150,10 @@ const backTo = computed(() =>
     </div>
   </form>
 </template>
+
+<style scoped>
+.model-form__photo {
+  margin: 0;
+  font-size: 0.875rem;
+}
+</style>

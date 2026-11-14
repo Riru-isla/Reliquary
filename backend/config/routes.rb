@@ -18,6 +18,7 @@ Rails.application.routes.draw do
         post :remove, on: :member
       end
       get "owned_summary", to: "owned_summary#index"
+      resource :attention, only: :show, controller: "attention"
       resources :photos, only: %i[show create update destroy]
 
       # 02 Paint Vault

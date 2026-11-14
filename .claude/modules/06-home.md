@@ -13,7 +13,7 @@ The landing screen: what's on my desk, what needs attention, and a quick way int
 | Painting progress (unstarted vs in projects vs done) | 03 |
 | Shopping list summary ("6 paints to buy") | 02 |
 | On the desk: active projects and their progress | 03 |
-| Pending stubs count, with a link to the queue | 04 |
+| Pending stubs count, with a link to the queue (the bell already lists them, 01-collection "attention bell") | 04 |
 | "Paint next" suggestion | 05 |
 | Recent activity (status changes, new boxes, finished models) | 01 / 03 (uses the Workbench status history) |
 | Quick actions: add box, open shopping list, ask the assistant | various |

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
 import ToastService from 'primevue/toastservice'
+import Tooltip from 'primevue/tooltip'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import type { Component } from 'vue'
 import { i18n } from '@/i18n'
@@ -25,6 +26,7 @@ export function mountWithPlugins<C extends Component>(
     global: {
       plugins: [pinia, i18n, PrimeVue, ToastService, ConfirmationService, router],
       ...rest.global,
+      directives: { tooltip: Tooltip, ...rest.global?.directives },
     },
   } as ComponentMountingOptions<C>)
   return { wrapper, router, pinia }
