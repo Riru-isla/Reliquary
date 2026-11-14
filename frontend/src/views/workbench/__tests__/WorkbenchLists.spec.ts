@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import Select from 'primevue/select'
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
 import * as api from '@/api/workbench'
@@ -125,6 +126,9 @@ describe('RecipesTab', () => {
 })
 
 describe('ProjectFormView', () => {
+  const boxSelect = (wrapper: VueWrapper) =>
+    wrapper.findAllComponents(Select).find((select) => select.props('inputId') === 'project-box')!
+
   it('creates a project from a box', async () => {
     vi.spyOn(client, 'fetchAll').mockResolvedValue([{ id: 7, name: 'Battlebox' }])
     vi.mocked(api.createProject).mockResolvedValue({ ...PROJECT, id: 40 })
@@ -143,6 +147,36 @@ describe('ProjectFormView', () => {
     )
     await vi.waitFor(() =>
       expect(router.currentRoute.value.fullPath).toBe('/workbench/projects/40'),
+    )
+  })
+
+  it('goes to "New box…" keeping the typed name, and comes back with the new box', async () => {
+    vi.spyOn(client, 'fetchAll').mockResolvedValue([{ id: 7, name: 'Battlebox' }])
+    const { wrapper, router } = mountWithPlugins(ProjectFormView)
+    await flushPromises()
+
+    await wrapper.get('#project-name').setValue(' Eldar ')
+    await wrapper.get('[data-test="new-box"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe(
+        '/collection/boxes/new?return=project-new&name=Eldar',
+      ),
+    )
+
+    await router.push({ name: 'project-new', query: { name: 'Eldar', box: '7' } })
+    const back = mountWithPlugins(ProjectFormView, { router }).wrapper
+    await flushPromises()
+    expect((back.get('#project-name').element as HTMLInputElement).value).toBe('Eldar')
+    expect(boxSelect(back).props('modelValue')).toBe(7)
+
+    // A box that isn't mine (or a typo in the URL) is ignored; no name, no "name" in the URL.
+    await router.push({ name: 'project-new', query: { box: '99' } })
+    const other = mountWithPlugins(ProjectFormView, { router }).wrapper
+    await flushPromises()
+    expect(boxSelect(other).props('modelValue')).toBeNull()
+    await other.get('[data-test="new-box"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/collection/boxes/new?return=project-new'),
     )
   })
 

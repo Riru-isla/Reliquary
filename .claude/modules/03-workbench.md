@@ -143,7 +143,7 @@ Navigation: **Workbench tab → Projects list → Project → Painting screen** 
 └────────────────┴────────────────┘
 ```
 - A grid of the project's kits (project items): photo, name, quantity and status summary.
-- "Add models" picks kits from the collection, with a quantity.
+- "Add models" picks kits from the collection, with a quantity. A model that isn't in the collection yet is created right there (see "03a review changes").
 
 ### 3. Painting screen (one kit in a project): THE KEY SCREEN
 This is the screen open on the desk while painting. Its UX makes or breaks the app. Principles:
@@ -264,6 +264,21 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 **Fixed along the way**
 - Playwright's Vite now starts with `--force`, so libraries first used by new screens don't trigger a reload mid-test (the same one-time reload can happen once in development after new screens are added).
 - "1 drops" / "Added 1 paints" pluralized; "Remove pin" only shows when the part has a pin.
+
+### 03a review changes (agreed 2026-11-14)
+**No setup wall before painting.** Having to build game › faction › subfaction › box in Collection before painting three models discourages using the app. Two steps, agreed with the user:
+1. **Now (03a):** create what's missing from the Workbench itself.
+   - **Add models:** when the search has no exact match, the list offers **New model "…"**. Picking it adds the model to the collection as a stub (name only) when the kit is added; nothing is created if the dialog is cancelled. An optional **"Add details"** shows the game › faction › subfaction pickers with inline "add new" (the Collection's `HierarchyFields`), so it can be classified right away or later.
+   - **New project, "Start from a box":** a **New box…** link opens the Collection's box form (whose model search already creates stubs) and, after saving, comes back to the new project with the box selected and the typed name kept. Only the fixed route `project-new` is accepted as a return target.
+   - No backend changes: `POST /catalog_items` with just a name already creates a stub, and stubs become "reviewed" by themselves once complete.
+2. **Next (module 04, Assistant):** the conversational "I want to add an Eldar dragon rider from my Kill Team box" flow, which asks for what's missing and shows one confirmation card (game, faction, box, models). It's the "I just bought a box" wizard already planned there, and the Assistant's pending queue helps complete the stubs created in step 1. A separate non-AI wizard isn't needed: step 1 plus the Assistant cover it, and step 1 keeps working when the AI is unavailable.
+
+**Built (2026-11-14):**
+- Add models: the search list ends with **New model "…"** when nothing matches exactly; picking it shows "It will be added to your collection as a new model…" and an optional **Add game, faction…** (`HierarchyFields` with inline "add new"). The stub is created when the kit is added, and only once even if adding the kit is retried.
+- New project: **New box…** under "Start from a box" → the box form → back to the new project with the name kept and the box selected. The box form accepts only `return=project-new`.
+- Fixed while building: `HierarchyFields`' inline "add new" form is nested inside other forms, and its submit bubbled up, so creating a game/faction/subfaction inline also submitted the Collection's **model form** (saving the model early). Now stopped, with a test that fails without the fix.
+- Fixed while building: the "New model …" option was announced by screen readers as just the name (PrimeVue uses the option label as its accessible name); the label now says "New model …" (Add models and the Collection's box form). The Paints import button's accessible name was the raw key `paints.import`; now "Import paints".
+- Tests: Vitest for the dialog (existing model, new stub, with details, failure and retry, reset), the "New box…" round trip (incl. an unknown box id and a foreign return target), the nested-form fix. Playwright: a new model with a game created inline, added to a project (desktop and phone).
 
 ### Phase 03b
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.

@@ -31,7 +31,7 @@ function setView(value: View | null) {
   <PageHeader :title="t('paints.title')">
     <template #actions>
       <Button
-        :aria-label="t('paints.import')"
+        :aria-label="t('paints.import.title')"
         severity="secondary"
         text
         data-test="import"

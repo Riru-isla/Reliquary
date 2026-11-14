@@ -7,8 +7,10 @@ import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
-import { listCatalogItems, type CatalogItem } from '@/api/collection'
+import { createCatalogItem, listCatalogItems, type CatalogItem } from '@/api/collection'
 import { listSchemes, type SchemeSummary } from '@/api/workbench'
+import HierarchyFields, { type HierarchyValue } from '@/components/collection/HierarchyFields.vue'
+import { useNotify } from '@/composables/useNotify'
 
 export interface KitInput {
   catalog_item_id: number
@@ -18,19 +20,38 @@ export interface KitInput {
   scheme_id: number | null
 }
 
+// A model that isn't in the collection yet: created as a stub when the kit is added.
+interface NewModel {
+  id: null
+  name: string
+}
+type Option = Pick<CatalogItem, 'id' | 'name'> | NewModel
+
 // "Add models": a model from the collection, how many, and whether to paint them as
 // a squad (one card) or one card each (03-workbench, "Squads vs individual miniatures").
+// A name that isn't in the collection can be created here, optionally with its game,
+// faction and subfaction (03-workbench, "03a review changes").
 const visible = defineModel<boolean>('visible', { required: true })
 defineProps<{ saving?: boolean }>()
 const emit = defineEmits<{ submit: [KitInput] }>()
 
 const { t } = useI18n()
-const model = ref<CatalogItem | null>(null)
-const suggestions = ref<CatalogItem[]>([])
+const notify = useNotify()
+const model = ref<Option | string | null>(null)
+const suggestions = ref<Option[]>([])
 const quantity = ref(1)
 const mode = ref<'squad' | 'individual'>('squad')
 const schemes = ref<SchemeSummary[]>([])
 const schemeId = ref<number | null>(null)
+const showDetails = ref(false)
+const hierarchy = ref<HierarchyValue>({ game_id: null, faction_id: null, subfaction_id: null })
+const creating = ref(false)
+
+const picked = computed(() => (model.value && typeof model.value === 'object' ? model.value : null))
+const isNew = computed(() => picked.value?.id === null)
+// Also the option's accessible name, so screen readers hear "New model …" too.
+const optionLabel = (option: Option) =>
+  option.id === null ? t('workbench.addKit.newModel', { name: option.name }) : option.name
 
 const modes = computed(() => [
   { value: 'squad', label: t('workbench.addKit.squad') },
@@ -44,22 +65,47 @@ watch(visible, (open) => {
   mode.value = 'squad'
   schemes.value = []
   schemeId.value = null
+  showDetails.value = false
+  hierarchy.value = { game_id: null, faction_id: null, subfaction_id: null }
 })
 
-watch(model, async (picked) => {
+watch(picked, async (option) => {
   schemeId.value = null
-  schemes.value = picked && typeof picked === 'object' ? await listSchemes(picked.id) : []
+  schemes.value = option && option.id !== null ? await listSchemes(option.id) : []
 })
 
 async function complete(event: { query: string }) {
-  suggestions.value = (await listCatalogItems({ q: event.query.trim() })).data
+  const text = event.query.trim()
+  const found = (await listCatalogItems({ q: text })).data
+  const exact = found.some((item) => item.name.toLowerCase() === text.toLowerCase())
+  suggestions.value = text && !exact ? [...found, { id: null, name: text }] : found
 }
 
-function submit() {
-  if (!model.value || typeof model.value !== 'object') return
+// Creates the stub only now, so cancelling the dialog leaves nothing behind.
+async function modelId(option: Option): Promise<number | null> {
+  if (option.id !== null) return option.id
+  creating.value = true
+  try {
+    const details = showDetails.value ? hierarchy.value : {}
+    const created = await createCatalogItem({ name: option.name, ...details })
+    model.value = { id: created.id, name: created.name } // a retry won't create it twice
+    return created.id
+  } catch (error) {
+    notify.error(error)
+    return null
+  } finally {
+    creating.value = false
+  }
+}
+
+async function submit() {
+  const option = picked.value
+  if (!option) return
+  const id = await modelId(option)
+  if (id === null) return
   emit('submit', {
-    catalog_item_id: model.value.id,
-    name: model.value.name,
+    catalog_item_id: id,
+    name: option.name,
     quantity: quantity.value,
     mode: mode.value,
     scheme_id: schemeId.value,
@@ -81,11 +127,28 @@ function submit() {
           v-model="model"
           input-id="kit-model"
           :suggestions="suggestions"
-          option-label="name"
+          :option-label="optionLabel"
           force-selection
           fluid
           @complete="complete"
+        >
+          <template #option="{ option }">
+            <span :class="{ 'add-kit__new': option.id === null }">{{ optionLabel(option) }}</span>
+          </template>
+        </AutoComplete>
+      </div>
+      <div v-if="isNew" class="add-kit__new-model" data-test="new-model">
+        <span class="form-field__hint">{{ t('workbench.addKit.newModelHint') }}</span>
+        <Button
+          v-if="!showDetails"
+          :label="t('workbench.addKit.addDetails')"
+          severity="secondary"
+          size="small"
+          text
+          data-test="add-details"
+          @click="showDetails = true"
         />
+        <HierarchyFields v-else v-model="hierarchy" id-prefix="kit" allow-create />
       </div>
       <div class="form-field">
         <label for="kit-quantity">{{ t('workbench.addKit.quantity') }}</label>
@@ -128,8 +191,8 @@ function submit() {
         <Button
           type="submit"
           :label="t('workbench.addKit.add')"
-          :loading="saving"
-          :disabled="!model || !quantity"
+          :loading="saving || creating"
+          :disabled="!picked || !quantity"
         />
       </div>
     </form>
@@ -139,5 +202,20 @@ function submit() {
 <style scoped>
 .add-kit {
   padding: 0;
+}
+
+.add-kit__new {
+  color: var(--app-accent);
+}
+
+.add-kit__new-model {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.add-kit__new-model > :deep(.hierarchy-fields) {
+  align-self: stretch;
 }
 </style>

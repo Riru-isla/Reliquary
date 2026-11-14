@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
@@ -20,9 +20,12 @@ interface Line {
 
 // Add or edit a box with its contents (01-collection, screen 5). Each content
 // line is one model × quantity; a new name becomes a stub on the spot.
+// Opened from a new Workbench project ("New box…"), it goes back there with the box
+// selected (03-workbench, "03a review changes"). Only that fixed route is accepted.
 const props = defineProps<{ id?: string }>()
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const notify = useNotify()
 
@@ -34,6 +37,12 @@ const saving = ref(false)
 const error = ref<string | null>(null)
 
 const editing = computed(() => props.id !== undefined)
+const projectName = typeof route.query.name === 'string' ? route.query.name : undefined
+const fromProject = !props.id && route.query.return === 'project-new'
+const backToProject = (box?: number) => ({
+  name: 'project-new',
+  query: { ...(projectName ? { name: projectName } : {}), ...(box ? { box: String(box) } : {}) },
+})
 
 onMounted(async () => {
   if (!props.id) return
@@ -79,7 +88,9 @@ async function save() {
       ? await api.updateProduct(Number(props.id), input)
       : await api.createProduct(input)
     notify.success(t('common.saved'))
-    await router.replace({ name: 'box', params: { id: saved.id } })
+    await router.replace(
+      fromProject ? backToProject(saved.id) : { name: 'box', params: { id: saved.id } },
+    )
   } catch (caught) {
     error.value = notify.errorText(caught)
   } finally {
@@ -87,11 +98,10 @@ async function save() {
   }
 }
 
-const backTo = computed(() =>
-  props.id
-    ? { name: 'box', params: { id: props.id } }
-    : { name: 'collection', query: { view: 'boxes' } },
-)
+const backTo = computed(() => {
+  if (props.id) return { name: 'box', params: { id: props.id } }
+  return fromProject ? backToProject() : { name: 'collection', query: { view: 'boxes' } }
+})
 </script>
 
 <template>

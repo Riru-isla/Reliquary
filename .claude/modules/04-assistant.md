@@ -25,6 +25,8 @@ A conversational assistant that does data entry for me ("I just bought this box"
 - `propose_update_status(owned_item_id, …)` no longer fits: owned items have no status. It becomes a project-level tool (for example `propose_project_status_change`), to be defined after the Workbench deep-dive.
 - The wizard and matching must use the `factions` and `games` tables (including faction `aliases`) instead of free-text attributes.
 
+- (2026-11-14) The user wants the wizard to work from a plain sentence such as "I want to add an Eldar dragon rider from my Kill Team box": the assistant asks for what's missing (game, faction, subfaction, box) and proposes everything in one card. Stubs created quickly from the Workbench (03-workbench, "03a review changes") are the pending queue's main input.
+
 ## Open questions
 - [ ] Which machine runs the local model, and which model size? (PLAN.md open decision 2.)
 - [ ] Can a confirmation card be **edited** before approving, or only approved/rejected?

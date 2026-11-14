@@ -105,3 +105,39 @@ test('photo, numbered pins, a recipe on each part, missing paints to the wishlis
     page.locator('[data-test="wishlist-item"]', { hasText: 'Blood Glaze' }),
   ).toBeVisible()
 })
+
+test("a model that isn't in the collection yet is created from Add models", async ({
+  page,
+}, testInfo) => {
+  const id = `${testInfo.project.name}-${Date.now()}`
+  await signIn(page)
+
+  await page.goto('/workbench/projects/new')
+  await page.getByLabel('Name', { exact: true }).fill(`E2E quick add ${id}`)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.locator('[data-test="add-kit"]').click()
+
+  const dialog = page.getByRole('dialog')
+  await page.locator('#kit-model').fill(`Dragon rider ${id}`)
+  await page.getByRole('option', { name: `New model “Dragon rider ${id}”` }).click()
+  await expect(dialog.locator('[data-test="new-model"]')).toContainText('as a new model')
+
+  // Classify it right away, creating the game inline: the dialog stays open.
+  await dialog.locator('[data-test="add-details"]').click()
+  await dialog.locator('[data-test="add-game"]').click()
+  await dialog.locator('[data-test="new-game"] input').fill(`Skirmish ${id}`)
+  await dialog.locator('[data-test="new-game"]').getByRole('button', { name: 'Create' }).click()
+  await expect(dialog.locator('#kit-game')).toContainText(`Skirmish ${id}`)
+  await expect(page.locator('[data-test="kits"]')).not.toContainText(`Dragon rider ${id}`)
+
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.locator('[data-test="kits"]')).toContainText(`Dragon rider ${id}`)
+
+  // It's in the collection now, with its game.
+  await page.goto(`/collection?view=models`)
+  await page
+    .getByPlaceholder(/Search/)
+    .first()
+    .fill(`Dragon rider ${id}`)
+  await expect(page.getByText(`Dragon rider ${id}`)).toBeVisible()
+})

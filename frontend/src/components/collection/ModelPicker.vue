@@ -20,6 +20,10 @@ const notify = useNotify()
 const query = ref<Option | string>('')
 const suggestions = ref<Option[]>([])
 
+// Also the option's accessible name, so screen readers hear "New model …" too.
+const optionLabel = (option: Option) =>
+  option.id === null ? t('collection.box.newStub', { name: option.name }) : option.name
+
 async function complete(event: { query: string }) {
   const text = event.query.trim()
   const found = (await listCatalogItems({ q: text })).data.map(({ id, name }) => ({ id, name }))
@@ -44,17 +48,14 @@ async function pick(option: Option) {
     :input-id="inputId"
     :aria-label="label"
     :suggestions="suggestions"
-    option-label="name"
+    :option-label="optionLabel"
     :placeholder="t('collection.box.modelPlaceholder')"
     fluid
     @complete="complete"
     @option-select="(event: { value: Option }) => pick(event.value)"
   >
     <template #option="{ option }">
-      <span v-if="option.id === null" class="model-picker__new">
-        {{ t('collection.box.newStub', { name: option.name }) }}
-      </span>
-      <span v-else>{{ option.name }}</span>
+      <span :class="{ 'model-picker__new': option.id === null }">{{ optionLabel(option) }}</span>
     </template>
   </AutoComplete>
 </template>

@@ -247,33 +247,9 @@
     "weekHeader": "Sem",
     "firstDayOfWeek": 1,
     "dateFormat": "dd/mm/yy",
-    "dayNames": [
-      "domingo",
-      "lunes",
-      "martes",
-      "miércoles",
-      "jueves",
-      "viernes",
-      "sábado"
-    ],
-    "dayNamesShort": [
-      "dom",
-      "lun",
-      "mar",
-      "mié",
-      "jue",
-      "vie",
-      "sáb"
-    ],
-    "dayNamesMin": [
-      "D",
-      "L",
-      "M",
-      "X",
-      "J",
-      "V",
-      "S"
-    ],
+    "dayNames": ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+    "dayNamesShort": ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
+    "dayNamesMin": ["D", "L", "M", "X", "J", "V", "S"],
     "monthNames": [
       "enero",
       "febrero",
@@ -515,7 +491,8 @@
       "finishedAt": "Terminado el",
       "tags": "Etiquetas",
       "fromBox": "Empezar desde una caja (opcional)",
-      "fromBoxHint": "Su contenido se convierte en los kits; el proyecto no queda ligado a la caja."
+      "fromBoxHint": "Su contenido se convierte en los kits; el proyecto no queda ligado a la caja.",
+      "newBox": "Nueva caja…"
     },
     "addKit": {
       "title": "Añadir modelos",
@@ -526,6 +503,9 @@
       "individual": "Una tarjeta cada uno",
       "scheme": "Esquema",
       "noScheme": "Decidir después",
+      "newModel": "Nuevo modelo «{name}»",
+      "newModelHint": "Se añadirá a tu colección como un modelo nuevo. Puedes completar sus datos más tarde.",
+      "addDetails": "Añadir juego, facción…",
       "add": "Añadir",
       "added": "Añadido {name} ×{count}"
     },

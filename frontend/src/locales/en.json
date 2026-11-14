@@ -247,33 +247,9 @@
     "weekHeader": "Wk",
     "firstDayOfWeek": 1,
     "dateFormat": "dd/mm/yy",
-    "dayNames": [
-      "Sunday",
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday"
-    ],
-    "dayNamesShort": [
-      "Sun",
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat"
-    ],
-    "dayNamesMin": [
-      "Su",
-      "Mo",
-      "Tu",
-      "We",
-      "Th",
-      "Fr",
-      "Sa"
-    ],
+    "dayNames": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    "dayNamesShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    "dayNamesMin": ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
     "monthNames": [
       "January",
       "February",
@@ -515,7 +491,8 @@
       "finishedAt": "Finished on",
       "tags": "Tags",
       "fromBox": "Start from a box (optional)",
-      "fromBoxHint": "Its contents become the kits; the project isn't tied to the box."
+      "fromBoxHint": "Its contents become the kits; the project isn't tied to the box.",
+      "newBox": "New box…"
     },
     "addKit": {
       "title": "Add models",
@@ -526,6 +503,9 @@
       "individual": "One card each",
       "scheme": "Scheme",
       "noScheme": "Decide later",
+      "newModel": "New model “{name}”",
+      "newModelHint": "It will be added to your collection as a new model. You can fill in its details later.",
+      "addDetails": "Add game, faction…",
       "add": "Add",
       "added": "Added {name} ×{count}"
     },

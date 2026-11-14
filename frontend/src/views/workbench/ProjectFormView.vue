@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import DatePicker from 'primevue/datepicker'
 import InputText from 'primevue/inputtext'
@@ -22,6 +22,7 @@ import { fromIsoDate, toIsoDate } from '@/utils/dates'
 const props = defineProps<{ id?: string }>()
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const notify = useNotify()
 
@@ -44,7 +45,11 @@ const statusOptions = computed(() =>
 onMounted(async () => {
   try {
     if (!props.id) {
+      // Back from "New box…": the typed name and the new box come in the URL.
+      if (typeof route.query.name === 'string') name.value = route.query.name
       boxes.value = await fetchAll<Product>('/products')
+      const box = Number(route.query.box)
+      if (boxes.value.some((candidate) => candidate.id === box)) boxId.value = box
       return
     }
     const project = await api.getProject(Number(props.id))
@@ -58,6 +63,14 @@ onMounted(async () => {
     error.value = notify.errorText(caught)
   }
 })
+
+function newBox() {
+  const typed = name.value.trim()
+  router.push({
+    name: 'box-new',
+    query: { return: 'project-new', ...(typed ? { name: typed } : {}) },
+  })
+}
 
 async function save() {
   saving.value = true
@@ -142,6 +155,15 @@ const backTo = computed(() =>
         fluid
       />
       <span class="form-field__hint">{{ t('workbench.projectForm.fromBoxHint') }}</span>
+      <Button
+        :label="t('workbench.projectForm.newBox')"
+        class="project-form__new-box"
+        severity="secondary"
+        size="small"
+        text
+        data-test="new-box"
+        @click="newBox"
+      />
     </div>
     <div class="form-field">
       <label for="project-notes">{{ t('workbench.projectForm.notes') }}</label>
@@ -157,3 +179,9 @@ const backTo = computed(() =>
     </div>
   </form>
 </template>
+
+<style scoped>
+.project-form__new-box {
+  align-self: flex-start;
+}
+</style>

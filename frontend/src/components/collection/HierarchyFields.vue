@@ -128,7 +128,7 @@ const levels = computed(() => [
         v-if="creating === field.level"
         class="hierarchy-fields__new"
         :data-test="`new-${field.level}`"
-        @submit.prevent="create"
+        @submit.prevent.stop="create"
       >
         <InputText
           v-model="newName"

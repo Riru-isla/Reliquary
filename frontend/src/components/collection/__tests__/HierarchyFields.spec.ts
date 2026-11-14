@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import Select from 'primevue/select'
 import * as api from '@/api/collection'
 import HierarchyFields, { type HierarchyValue } from '@/components/collection/HierarchyFields.vue'
+import { defineComponent, h } from 'vue'
 import { mountWithPlugins } from '@/test/helpers'
 
 vi.mock('@/api/collection')
@@ -114,5 +115,31 @@ describe('HierarchyFields', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-test="new-game"]').exists()).toBe(true)
+  })
+
+  it("doesn't submit the form it sits in when adding a new entry", async () => {
+    vi.mocked(api.createGame).mockResolvedValue({ id: 5, name: 'Warcrow', aliases: [] })
+    const outerSubmit = vi.fn<() => void>()
+    const Host = defineComponent(
+      () => () =>
+        h('form', { onSubmit: (event: Event) => (event.preventDefault(), outerSubmit()) }, [
+          h(HierarchyFields, {
+            modelValue: { game_id: null, faction_id: null, subfaction_id: null },
+            idPrefix: 'host',
+            allowCreate: true,
+          }),
+        ]),
+    )
+    const { wrapper } = mountWithPlugins(Host, { attachTo: document.body })
+    await flushPromises()
+
+    await wrapper.get('[data-test="add-game"]').trigger('click')
+    await wrapper.get('[data-test="new-game"] input').setValue('Warcrow')
+    await wrapper.get('[data-test="new-game"]').trigger('submit')
+    await flushPromises()
+
+    expect(api.createGame).toHaveBeenCalledWith({ name: 'Warcrow' })
+    expect(outerSubmit).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 })

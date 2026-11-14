@@ -47,6 +47,7 @@ describe('PaintsView', () => {
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({})
 
+    expect(wrapper.get('[data-test="import"]').attributes('aria-label')).toBe('Import paints')
     await wrapper.get('[data-test="import"]').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('paint-import'))
     await router.push('/paints')

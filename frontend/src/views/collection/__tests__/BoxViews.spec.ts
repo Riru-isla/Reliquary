@@ -4,7 +4,7 @@ import * as api from '@/api/collection'
 import { ApiError } from '@/api/client'
 import BoxDetailView from '@/views/collection/BoxDetailView.vue'
 import BoxFormView from '@/views/collection/BoxFormView.vue'
-import { type ConfirmOptions, DialogStub, mountWithPlugins } from '@/test/helpers'
+import { type ConfirmOptions, DialogStub, makeRouter, mountWithPlugins } from '@/test/helpers'
 import { BOX } from './fixtures'
 
 vi.mock('@/api/collection', async (original) => ({
@@ -129,6 +129,38 @@ describe('BoxFormView', () => {
       contents: [{ catalog_item_id: 5, quantity: 1 }],
     })
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/collection/boxes/30'))
+  })
+
+  it('goes back to the new project it was opened from, with the box selected', async () => {
+    vi.mocked(api.createProduct).mockResolvedValue({ ...BOX, id: 31 })
+    const router = makeRouter()
+    await router.push({ name: 'box-new', query: { return: 'project-new', name: 'Eldar' } })
+    const { wrapper } = mountWithPlugins(BoxFormView, { router })
+    await flushPromises()
+
+    expect(wrapper.getComponent({ name: 'PageHeader' }).props('backTo')).toEqual({
+      name: 'project-new',
+      query: { name: 'Eldar' },
+    })
+    await wrapper.get('#box-name').setValue('Kill Team box')
+    await wrapper.get('[data-test="box-form"]').trigger('submit')
+    await flushPromises()
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/workbench/projects/new?name=Eldar&box=31'),
+    )
+  })
+
+  it('ignores any other return target', async () => {
+    vi.mocked(api.createProduct).mockResolvedValue({ ...BOX, id: 32 })
+    const router = makeRouter()
+    await router.push({ name: 'box-new', query: { return: 'https://example.com' } })
+    const { wrapper } = mountWithPlugins(BoxFormView, { router })
+    await flushPromises()
+
+    await wrapper.get('#box-name').setValue('Kill Team box')
+    await wrapper.get('[data-test="box-form"]').trigger('submit')
+    await flushPromises()
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/collection/boxes/32'))
   })
 
   it('loads a box for editing and saves it', async () => {
