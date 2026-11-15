@@ -27,6 +27,7 @@ A conversational assistant that does data entry for me ("I just bought this box"
 
 - (2026-11-14) The user wants the wizard to work from a plain sentence such as "I want to add an Eldar dragon rider from my Kill Team box": the assistant asks for what's missing (game, faction, subfaction, box) and proposes everything in one card. Stubs created quickly from the Workbench (03-workbench, "03a review changes") are the pending queue's main input.
 - (2026-11-15) Planned read tool `search_notes(text, project?, miniature?)`: full-text/fuzzy (later semantic) search over Workbench notes, returning each match with its place (miniature, kit, project, stage), linked paints and photos, so answers can quote the note ("where was this bolter from?"). Data: 03-workbench, "Phase 03b-1".
+- (2026-11-15) **Data ownership:** every tool runs scoped to `Current.account` from the session; the model never passes or chooses an account, and tool specs prove a tool can't read another account's records. Cross-account statistics ("most users use this") are out of scope, and would need explicit consent and a GDPR review (99-later).
 
 ## Open questions
 - [ ] Which machine runs the local model, and which model size? (PLAN.md open decision 2.)
