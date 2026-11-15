@@ -135,7 +135,7 @@ module Reliquary
 
       # Children before parents, so foreign keys are never violated. Plain queries:
       # `account.<association>.delete_all` would nullify account_id instead.
-      CLEAR_ORDER = [ Painting::MiniatureStatusChange, Painting::Miniature, Painting::ProjectItem, Painting::Project,
+      CLEAR_ORDER = [ Painting::NotePaint, Painting::Note, Painting::MiniatureStatusChange, Painting::Miniature, Painting::ProjectItem, Painting::Project,
                       Painting::PartPin, AuditEvent, PhotoLink, Photo, Tagging, Tag,
                       Painting::SchemePart, Painting::Scheme, Painting::RecipeStepPaint, Painting::RecipeStep, Painting::Recipe,
                       OwnedItem, ProductContent, Product, CatalogItem, Subfaction, Faction, Game,
@@ -255,6 +255,14 @@ module Reliquary
         pikemen.miniatures.first.update!(name: "Sergeant")
         pikemen.miniatures.first(2).each { |miniature| miniature.change_status!("done") }
         pikemen.miniatures.offset(2).limit(5).each { |miniature| miniature.change_status!("primed") }
+
+        # Notes (03b-1): a build choice on the Sergeant, a painting trial on the kit.
+        sergeant = pikemen.miniatures.first
+        account.notes.create!(subject: sergeant, stage: "assembled",
+                              body: "Crested helmet (head 12) and the long sword from sprue B #7, instead of a pike.")
+        account.notes.create!(subject: pikemen, stage: "wip",
+                              body: "Cloak: Blood Glaze over a Parchment base, two thin coats. Too pink on #3, fine on the rest.",
+                              paint_ids: [ paint.("Blood Glaze").id, paint.("Parchment").id ])
       end
 
       # A plain colored placeholder, stored through the normal upload path.

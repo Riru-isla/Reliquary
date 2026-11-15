@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -82,7 +82,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
     t.index ["game_id"], name: "index_catalog_items_on_game_id"
     t.index ["name"], name: "index_catalog_items_on_name_trgm", opclass: :gin_trgm_ops, using: :gin
     t.index ["subfaction_id"], name: "index_catalog_items_on_subfaction_id"
-    t.check_constraint "status::text = ANY (ARRAY['stub'::character varying, 'reviewed'::character varying]::text[])", name: "catalog_items_status"
+    t.check_constraint "status::text = ANY (ARRAY['stub'::character varying::text, 'reviewed'::character varying::text])", name: "catalog_items_status"
   end
 
   create_table "factions", force: :cascade do |t|
@@ -117,6 +117,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
     t.datetime "changed_at", null: false
     t.index ["account_id"], name: "index_miniature_status_changes_on_account_id"
     t.index ["project_miniature_id"], name: "index_miniature_status_changes_on_project_miniature_id"
+  end
+
+  create_table "note_paints", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "note_id", null: false
+    t.bigint "paint_id", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_note_paints_on_account_id"
+    t.index ["note_id"], name: "index_note_paints_on_note_id"
+    t.index ["paint_id"], name: "index_note_paints_on_paint_id"
+  end
+
+  create_table "notes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "subject_type", null: false
+    t.bigint "subject_id", null: false
+    t.bigint "painting_project_id"
+    t.string "stage"
+    t.text "body"
+    t.string "status", default: "open", null: false
+    t.bigint "recipe_id"
+    t.virtual "search", type: :tsvector, as: "to_tsvector('simple'::regconfig, COALESCE(body, ''::text))", stored: true
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_notes_on_account_id_and_created_at"
+    t.index ["account_id"], name: "index_notes_on_account_id"
+    t.index ["body"], name: "index_notes_on_body_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["painting_project_id"], name: "index_notes_on_painting_project_id"
+    t.index ["recipe_id"], name: "index_notes_on_recipe_id"
+    t.index ["search"], name: "index_notes_on_search", using: :gin
+    t.index ["subject_type", "subject_id"], name: "index_notes_on_subject_type_and_subject_id"
   end
 
   create_table "owned_items", force: :cascade do |t|
@@ -182,7 +216,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
     t.index ["paint_id", "state"], name: "index_paint_stock_on_paint_id_and_state", unique: true
     t.index ["paint_id"], name: "index_paint_stock_on_paint_id"
     t.check_constraint "quantity >= 0", name: "paint_stock_quantity_not_negative"
-    t.check_constraint "state::text = ANY (ARRAY['owned'::character varying, 'wishlist'::character varying]::text[])", name: "paint_stock_state"
+    t.check_constraint "state::text = ANY (ARRAY['owned'::character varying::text, 'wishlist'::character varying::text])", name: "paint_stock_state"
   end
 
   create_table "paint_types", force: :cascade do |t|
@@ -210,7 +244,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
     t.index ["account_id", "last_activity_at"], name: "index_painting_projects_on_account_id_and_last_activity_at"
     t.index ["account_id"], name: "index_painting_projects_on_account_id"
     t.index ["cover_photo_id"], name: "index_painting_projects_on_cover_photo_id"
-    t.check_constraint "status::text = ANY (ARRAY['planned'::character varying, 'started'::character varying, 'done'::character varying]::text[])", name: "painting_projects_status"
+    t.check_constraint "status::text = ANY (ARRAY['planned'::character varying::text, 'started'::character varying::text, 'done'::character varying::text])", name: "painting_projects_status"
   end
 
   create_table "paints", force: :cascade do |t|
@@ -333,7 +367,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
     t.index ["account_id"], name: "index_project_miniatures_on_account_id"
     t.index ["project_item_id"], name: "index_project_miniatures_on_project_item_id"
     t.index ["scheme_id"], name: "index_project_miniatures_on_scheme_id"
-    t.check_constraint "status::text = ANY (ARRAY['in_box'::character varying, 'assembled'::character varying, 'primed'::character varying, 'wip'::character varying, 'done'::character varying]::text[])", name: "project_miniatures_status"
+    t.check_constraint "status::text = ANY (ARRAY['in_box'::character varying::text, 'assembled'::character varying::text, 'primed'::character varying::text, 'wip'::character varying::text, 'done'::character varying::text])", name: "project_miniatures_status"
   end
 
   create_table "recipe_step_paints", force: :cascade do |t|
@@ -361,7 +395,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_recipe_steps_on_account_id"
     t.index ["recipe_id"], name: "index_recipe_steps_on_recipe_id"
-    t.check_constraint "mix_unit IS NULL OR (mix_unit::text = ANY (ARRAY['drops'::character varying, 'parts'::character varying, 'percent'::character varying]::text[]))", name: "recipe_steps_mix_unit"
+    t.check_constraint "mix_unit IS NULL OR (mix_unit::text = ANY (ARRAY['drops'::character varying::text, 'parts'::character varying::text, 'percent'::character varying::text]))", name: "recipe_steps_mix_unit"
   end
 
   create_table "recipes", force: :cascade do |t|
@@ -483,6 +517,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
   add_foreign_key "games", "accounts"
   add_foreign_key "miniature_status_changes", "accounts"
   add_foreign_key "miniature_status_changes", "project_miniatures"
+  add_foreign_key "note_paints", "accounts"
+  add_foreign_key "note_paints", "notes"
+  add_foreign_key "note_paints", "paints"
+  add_foreign_key "notes", "accounts"
+  add_foreign_key "notes", "painting_projects"
+  add_foreign_key "notes", "recipes"
   add_foreign_key "owned_items", "accounts"
   add_foreign_key "owned_items", "catalog_items"
   add_foreign_key "owned_items", "products"

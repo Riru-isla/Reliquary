@@ -8,6 +8,7 @@ module Painting
     include AccountOwned
     include Taggable
     include Photographable
+    include Notable
 
     belongs_to :scheme, class_name: "Painting::Scheme", inverse_of: :parts
     belongs_to :parent, class_name: "Painting::SchemePart", optional: true, inverse_of: :children

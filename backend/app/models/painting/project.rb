@@ -8,6 +8,7 @@ module Painting
     include Discardable
     include Taggable
     include Photographable
+    include Notable
 
     STATUSES = %w[planned started done].freeze
 

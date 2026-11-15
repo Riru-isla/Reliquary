@@ -36,6 +36,8 @@ class Account < ApplicationRecord
     has_many :project_items, class_name: "Painting::ProjectItem"
     has_many :project_miniatures, class_name: "Painting::Miniature"
     has_many :miniature_status_changes, class_name: "Painting::MiniatureStatusChange"
+    has_many :notes, class_name: "Painting::Note"
+    has_many :note_paints, class_name: "Painting::NotePaint"
   end
 
   validates :name, presence: true

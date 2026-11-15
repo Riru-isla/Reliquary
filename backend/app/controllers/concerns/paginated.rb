@@ -9,8 +9,11 @@ module Paginated
 
   private
     # `serializer` is anything that responds to #call(record).
-    def render_page(scope, serializer)
+    # `preload` receives the page's records before serializing (for associations that
+    # `includes` can't express, like polymorphic subjects).
+    def render_page(scope, serializer, preload: nil)
       pagy, records = pagy(:offset, scope, limit: PER_PAGE, client_limit: MAX_PER_PAGE, limit_key: "per_page")
+      preload&.call(records)
       render json: {
         data: records.map { |record| serializer.call(record) },
         meta: { page: pagy.page, per_page: pagy.limit, total: pagy.count, next: pagy.next }

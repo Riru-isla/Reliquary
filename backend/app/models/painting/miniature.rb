@@ -6,6 +6,7 @@ module Painting
 
     include AccountOwned
     include Photographable
+    include Notable
 
     belongs_to :item, class_name: "Painting::ProjectItem", foreign_key: :project_item_id, inverse_of: :miniatures
     belongs_to :scheme, class_name: "Painting::Scheme", optional: true, inverse_of: :miniatures

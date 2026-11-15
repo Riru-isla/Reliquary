@@ -49,6 +49,9 @@ RSpec.describe Reliquary::DemoSeed do
     expect([ statuses.count("done"), statuses.count("primed"), statuses.count("in_box") ]).to eq([ 2, 5, 4 ])
     expect(project.items.first.scheme.parts.map(&:name)).to eq([ "Cohort Pikeman", "Armour", "Cloak", "Base" ])
     expect(account.recipes.find_by!(name: "Brass armour").steps.last.mix_unit).to eq("drops")
+    expect(account.notes.map { |note| [ note.subject_key, note.stage, note.paints.map(&:name) ] }).to contain_exactly(
+      [ "miniature", "assembled", [] ], [ "kit", "wip", [ "Blood Glaze", "Parchment" ] ]
+    )
     expect(output.string).to include("Demo project created.")
   end
 
