@@ -20,7 +20,7 @@ const notify = useNotify()
 const options = ref<CoverOption[]>([])
 const loading = ref(false)
 
-const SOURCES = ['project', 'kit', 'model', 'box'] as const
+const SOURCES = ['project', 'kit', 'miniature', 'model', 'box'] as const
 const groups = computed(() =>
   SOURCES.map((source) => ({
     source,

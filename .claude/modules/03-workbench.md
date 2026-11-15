@@ -288,7 +288,7 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 - Next, after the user adds real photos of models and boxes: look at the screen again (ideas on the table: two columns on desktop, a cover header, recent activity).
 
 **Project cover picker (agreed and built 2026-11-15):**
-- The project screen shows the cover at the top left with "Change cover". The dialog suggests photos grouped as This project / Kits / Models / Boxes (each photo once, first place found), marks the current one, offers "Add photo" (uploads to the project and makes it the cover) and "Automatic (a model's photo)" to clear the choice.
+- The project screen shows the cover at the top left with "Change cover". The dialog suggests photos grouped as This project / Kits / Miniatures (added with 03b-1) / Models / Boxes (each photo once, first place found), marks the current one, offers "Add photo" (uploads to the project and makes it the cover) and "Automatic (a model's photo)" to clear the choice.
 - Boxes are found through the project's models (any kept box containing one of them), since a project keeps no link to the box it started from.
 - API: `GET /painting_projects/:id/cover_options` → `[{ source, source_name, photo }]` (`Painting::CoverOptions`); `cover_photo_id` may be any photo of the account, or `null` for automatic.
 
@@ -347,7 +347,7 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 - Frontend: `NoteEditor` (text, stage, paints, photos; archive/reopen, delete, "Turn into recipe"), `NoteList` (cards with stage, status, place link, text, paints, photos). Painting screen: ✎ Note in the bottom bar (selected miniature or kit), the kit's open notes as chips, Photo goes to the one selected miniature with its stage. Miniature panel: timeline by stage (in the box → done, then "no stage"), photos not already in a note shown in their stage. Project screen: Notes section (newest 25, "See all"). Workbench → Notes: search (typos forgiven), Open/All, a project filter from "See all". Scheme editor: notes on the open part; `?part=` opens a part. Recipe editor: `?note=` pre-fills one step per paint and the note text; saving marks the note converted.
 - Fixed while building: the miniature panel's scheme dropdown was blank when the miniature uses its kit's scheme ("Same as the kit" now shows).
 - Tests: 11 request specs (100% backend coverage), Vitest for editor, list, painting screen, panel timeline, project notes, Notes tab, scheme part notes, recipe from a note; Playwright: photo + build note on the Sergeant → chips, panel, project Notes, misspelt search, back to the Sergeant (desktop and phone).
-- [x] Done when, bullets 1, 3, 4 and 5 (bullet 2, two photos in a note appearing in the cover picker, follows from note photos being the record's photos; the cover picker lists kit and project photos, not miniature ones).
+- [x] Done when: all five bullets. For bullet 2 the cover picker gained a "Miniatures" group (photos of the project's miniatures, note photos included).
 
 ### Phase 03b-2
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.

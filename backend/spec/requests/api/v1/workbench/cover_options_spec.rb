@@ -26,6 +26,8 @@ RSpec.describe "Project cover options" do
 
     finished = photo_of(project, "finished")
     wip = photo_of(kit, "wip")
+    sergeant = kit.miniatures.first.tap { |m| m.update!(name: "Sergeant") }
+    bits = photo_of(sergeant, "bits")
     model = photo_of(rider, "model")
     front = photo_of(box, "front")
     back = photo_of(box, "back")
@@ -36,6 +38,7 @@ RSpec.describe "Project cover options" do
     expect(json["data"].map { |o| [ o["source"], o["source_name"], o["photo"]["id"] ] }).to eq([
       [ "project", "Eldar", finished.id ],
       [ "kit", "Dragon rider", wip.id ],
+      [ "miniature", "Sergeant", bits.id ],
       [ "model", "Dragon rider", model.id ],
       [ "box", "Exodite", front.id ],
       [ "box", "Exodite", back.id ]

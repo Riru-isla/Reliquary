@@ -651,7 +651,8 @@
         "project": "Este proyecto",
         "kit": "Kits",
         "model": "Modelos",
-        "box": "Cajas"
+        "box": "Cajas",
+        "miniature": "Miniaturas"
       }
     },
     "notes": {

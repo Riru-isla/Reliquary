@@ -178,7 +178,7 @@ export const createProject = (painting_project: ProjectInput, fromProductId?: nu
 // Photos that could be the project's cover, from the project, its kits, its models
 // and the boxes containing them (03-workbench, "Project cover photo").
 export interface CoverOption {
-  source: 'project' | 'kit' | 'model' | 'box'
+  source: 'project' | 'kit' | 'miniature' | 'model' | 'box'
   source_name: string
   photo: Photo
 }

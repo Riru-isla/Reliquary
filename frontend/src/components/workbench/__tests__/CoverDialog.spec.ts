@@ -41,13 +41,14 @@ describe('CoverDialog', () => {
   it('groups the suggestions by where they come from, marking the current cover', async () => {
     vi.mocked(api.getCoverOptions).mockResolvedValue([
       option('kit', 'Dragon rider', 3),
+      option('miniature', 'Sergeant', 6),
       option('box', 'Exodite', 4),
       option('box', 'Exodite', 5),
     ])
     const wrapper = await open(4)
 
     expect(api.getCoverOptions).toHaveBeenCalledWith(30)
-    expect(wrapper.findAll('h3').map((h) => h.text())).toEqual(['Kits', 'Boxes'])
+    expect(wrapper.findAll('h3').map((h) => h.text())).toEqual(['Kits', 'Miniatures', 'Boxes'])
     const exodite = wrapper.get('[data-test="cover-option-4"]')
     expect(exodite.attributes('aria-pressed')).toBe('true')
     expect(exodite.attributes('aria-label')).toBe('Use this photo of Exodite as the cover')
