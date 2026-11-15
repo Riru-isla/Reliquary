@@ -34,6 +34,11 @@ This document is the spec for the implementation. Build it phase by phase (see "
 4. **Generic core, domain modules.** The core has no hard-coded 40K values. Factions and games are user-managed tables, never enums or fixed lists in code. Domain-specific fields live in a JSONB `properties` column (not `attributes`, which Active Record reserves), and painting features live in their own namespaced module.
 5. **Account scoping everywhere.** Every table has `account_id`. Every query goes through the current account.
 6. **Safe by default.** No destructive operation runs by default. Deletes are soft (`discarded_at`) unless stated otherwise. Migrations must be reversible. Seed and fixture data is synthetic.
+7. **Painting journal first.** Reliquary is, at heart, a painting journal for its owner: fast and easy enough that keeping it never feels like a chore. Features are judged by that. Other collectors and other collection types are not designed for now (see [99-later](modules/99-later.md)); they come after a production-ready app exists and real users give feedback.
+8. **Separable modules** (agreed 2026-11-15), so that modules could one day be switched on or off per account:
+   - Each module keeps its own tables (namespaced, like `Painting::`), and dependencies point one way, towards the core: Workbench and Paint Vault use the Collection; the Collection never knows about painting.
+   - No module-specific columns on core tables: painting data lives in painting tables that point to models and boxes.
+   - Shared features (photos, notes, tags, the attention bell; later locations or prices) stay generic, attachable to any record, with validations in Rails.
 
 ---
 

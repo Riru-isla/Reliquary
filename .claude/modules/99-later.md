@@ -23,3 +23,12 @@ Ideas that are deliberately **not** scheduled. Move an idea into a numbered modu
 - **Photo viewer (asked by the user 2026-11-15, "for later"):** clicking a photo should enlarge it inside the app (a lightbox: full size over the page, next/previous between the record's photos, close with Esc or a tap outside, swipe on phones) instead of opening the raw file in a new tab. Applies to every photo list: models, boxes, projects, kits, scheme parts, the cover picker.
 - **Shared note for several miniatures** (from the 03b-1 review, 2026-11-15): one note written once for a selection ("these 5 use the alternative heads"), shown on each miniature's page.
 - **Project and kit screens** (from the 03b-1 review): decide what each should show, or merge them.
+
+## Beyond the painting journal (2026-11-15, not before a production-ready app)
+Friends asked about using Reliquary for other collections (a forgotten board-game expansion; three Lego collectors). Kept as a direction, not a plan; principle 8 in PLAN.md keeps the door open.
+- **Modules switched on or off per account** (a settings table; the navigation's tab list reads it).
+- **Locations** as a shared core feature: nested places ("garage › third shelf › box labelled core boxes") for any record.
+- **A board-game module**: games, expansions, where each one is stored.
+- **Collection types beyond miniatures** (Lego sets with piece counts, stamps with price history…): today's Game › Faction › Subfaction and model kinds are miniature-shaped; a general version would need per-type classification and fields.
+- **Inviting other users**: feedback, everything a production app needs.
+
