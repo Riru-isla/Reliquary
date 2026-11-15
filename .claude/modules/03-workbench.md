@@ -1,6 +1,6 @@
 # 03 · Workbench
 
-**Status:** building (phase 03a built 2026-11-12, waiting for the user's review; then 03b)
+**Status:** building (03a built and in review; 03b-1 Notes & photos ready; 03b-2 later)
 **Depends on:** 01 (owned and catalog items), 02 (paints)
 
 ## Purpose
@@ -292,5 +292,53 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 - Boxes are found through the project's models (any kept box containing one of them), since a project keeps no link to the box it started from.
 - API: `GET /painting_projects/:id/cover_options` → `[{ source, source_name, photo }]` (`Painting::CoverOptions`); `cover_photo_id` may be any photo of the account, or `null` for automatic.
 
-### Phase 03b
+### Phase 03b split (agreed 2026-11-15)
+- **03b-1, now: Notes & photos** (below, status `ready`).
+- **03b-2, later, after real use:** versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search. Designed better once real schemes and recipes exist.
+
+### Phase 03b-1: Notes & photos (agreed 2026-11-15, ready)
+**Why:** record the decisions made on a miniature at every stage, in seconds: build choices ("head 45, plasma pistol and power fist", "bolter from the Terminator box, sprue #42"), painting trials ("Agrax on the top, Nuln Oil on the bottom"), with photos when words aren't enough (before/after a wash, the bit that was used). Optional, never required. Later the assistant answers "where was this bolter from?" from these notes (module 04).
+
+**A note** = optional text + any number of photos + an optional stage, attached to one record. Text or at least one photo is required.
+- **Attached to** (now): a project, a kit, a miniature or a scheme part. More record types later (paints, boxes, models, recipes) without changing the notes table.
+- **Stage** (optional): one of the miniature stages (in the box, assembled, primed, WIP, done), so a miniature's notes read as a timeline. Pre-filled with the miniature's current status for notes on a miniature; changeable; empty for others unless picked.
+- **Photos in a note** are linked to the note and also to the note's record (when it can have photos), so they appear in that record's photos and in the cover picker too. Captions stay as short photo labels.
+- **Paint links** as already planned: typing a paint name suggests Paint Vault matches; a picked one becomes a linked paint (plain text also works).
+- **Status:** open / converted / archived. "Turn into recipe" (painting notes) opens the recipe editor pre-filled with the note's linked paints in order; saving it marks the note `converted` and links the recipe. "Archive" hides a note from the open list without deleting it.
+
+**Photos on a single miniature:** on the painting screen, with exactly one miniature selected, the Photo button adds the photo to that miniature (stage = its status); otherwise to the kit, as today. The miniature cards then show its photo.
+
+**Screens**
+1. **Note editor** (dialog): text with paint suggestions, stage, photos (add from camera/files, remove), Save. Opens from every place below.
+2. **Painting screen:** the ✎ Note button in the bottom bar (next to Photo and Status). With one miniature selected the note goes to it, otherwise to the kit. The kit's open notes show as small chips that open with one tap.
+3. **Miniature panel** (Edit for one miniature): its notes and photos as a timeline grouped by stage, newest first, and "Add note".
+4. **Project screen:** a Notes section with every note in the project (project, kits, miniatures), each labelled with where it belongs ("Sergeant · Intercessors") and its stage, newest first.
+5. **Workbench → Notes** (a third switch next to Projects | Recipes): every note, with a **search box** (text, fuzzy) and filters Open / All; each note shows its place and opens it. This is the planned "notes inbox".
+6. Scheme editor: notes on the selected part (same list + "Add note").
+
+**Data (decided with the user 2026-11-15)**
+| Table | Key columns | Notes |
+|---|---|---|
+| `notes` | `account_id`, `subject_type` + `subject_id` (generic link, indexed together), `painting_project_id` (FK, nullable, filled automatically from the subject), `stage` (nullable), `body` (text), `status` (`open`/`converted`/`archived`), `recipe_id` (FK, nullable), `search` (tsvector generated from `body`, GIN index), `discarded_at`, timestamps | Replaces the earlier `notes` row above. Trigram index on `body` for typos. pgvector embedding comes with module 05. |
+| `note_paints` | `note_id` (FK), `paint_id` (FK), `position` | Linked paints |
+| note photos | existing `photo_links` with the note as subject (and also the note's record) | No new table |
+- **Why a generic link plus a copied project id:** new record types can get notes without a migration on `notes` (as photos already work), and "all notes in this project" stays one indexed query. Allowed subject types live in code; validations (same account, subject exists, allowed type, text or photo) live in Rails and the frontend, not in Postgres. Hard-deleted subjects remove their notes (`dependent: :destroy`). Revisit if it falls short.
+- Search uses the `simple` text configuration (English and Spanish notes mixed), ranked; trigram similarity as fallback for typos.
+
+**API**
+- `GET /notes?q=&project_id=&subject_type=&subject_id=&stage=&status=` (paginated, newest first; each note with its place: project, kit, miniature/part names and ids, stage, paints, photos).
+- `POST /notes`, `PATCH /notes/:id`, `DELETE /notes/:id` (soft delete).
+- `POST /photos` accepts `subject_type: "Note"` (the photo is also linked to the note's record) and `"Miniature"` from the painting screen.
+- "Turn into recipe": the recipe is created by the existing recipe API; then `PATCH /notes/:id { status: "converted", recipe_id }`.
+
+**Done when**
+- [ ] On the painting screen I select the Sergeant, take a photo and write "head 45, plasma pistol and power fist" with stage "assembled"; it shows on his card, in his panel, on the project's Notes, and in Workbench → Notes.
+- [ ] A note with two photos (before/after a wash) and text shows both photos and appears in the cover picker.
+- [ ] Searching "bolter" (and "boltr") in Workbench → Notes finds the note and opens its miniature.
+- [ ] A painting note with two linked paints turns into a recipe with those paints, and is marked converted.
+- [ ] Request specs, 100% backend coverage; Vitest for the editor, lists and search; Playwright for the first bullet.
+
+**Out of scope (later):** linking a note to several records (e.g. also to the box a bit came from), voice notes and AI conversion (module 04), the assistant's `search_notes` tool (module 04), the photo viewer (99-later).
+
+### Phase 03b-2
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.
