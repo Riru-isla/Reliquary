@@ -31,4 +31,5 @@ Friends asked about using Reliquary for other collections (a forgotten board-gam
 - **A board-game module**: games, expansions, where each one is stored.
 - **Collection types beyond miniatures** (Lego sets with piece counts, stamps with price history…): today's Game › Faction › Subfaction and model kinds are miniature-shaped; a general version would need per-type classification and fields.
 - **Inviting other users**: feedback, everything a production app needs.
+- **Shared accounts** (2026-11-15): several logins on one account (a partner, a painting buddy, a club), each seeing and editing the same collection, paints and projects. The data model already separates accounts (whose data) from users (logins); what's missing is inviting a login to an account, and maybe "who did this" on notes and status changes.
 
