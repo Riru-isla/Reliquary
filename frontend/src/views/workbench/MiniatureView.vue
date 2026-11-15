@@ -2,10 +2,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
-import { Camera, Check, ChevronDown } from 'lucide-vue-next'
+import { Camera, Check, ChevronDown, Ellipsis } from 'lucide-vue-next'
 import { listNotes, type Note } from '@/api/notes'
 import * as api from '@/api/workbench'
 import { MINIATURE_STATUSES, type MiniatureDetail, type MiniatureStatus } from '@/api/workbench'
@@ -17,8 +18,8 @@ import { formatDate } from '@/i18n/format'
 import { miniatureTitle } from '@/utils/stages'
 
 // One miniature (03-workbench, "03b-1 review changes"): Project › Kit › Miniature.
-// Its stage (with history), name and scheme (removing it is done from the kit's
-// selection), and only its own notes and photos as a
+// Its stage (with history), name and scheme ("Edit miniature" in ⋯; removing it is
+// done from the kit's selection), and only its own notes and photos as a
 // timeline by stage, e.g. the champion's detail photos in a 20-miniature kit.
 const props = defineProps<{ kitId: string; id: string }>()
 
@@ -35,6 +36,18 @@ const name = ref('')
 const schemeId = ref<number>(SAME_AS_KIT)
 const saving = ref(false)
 const stageMenu = ref<InstanceType<typeof Menu> | null>(null)
+const actionsMenu = ref<InstanceType<typeof Menu> | null>(null)
+// "Edit miniature" (name and scheme) lives in the ⋯ menu, like "Edit kit".
+const editing = ref(false)
+const actionItems = computed(() => [
+  { label: t('workbench.miniature.edit'), command: () => openEdit() },
+])
+
+function openEdit() {
+  name.value = miniature.value?.name ?? ''
+  schemeId.value = miniature.value?.scheme?.id ?? SAME_AS_KIT
+  editing.value = true
+}
 const noteEditing = ref<Note | null>(null)
 const noteOpen = ref(false)
 
@@ -111,6 +124,7 @@ async function saveDetails() {
       scheme_id: schemeId.value || null,
     })
     notify.success(t('common.saved'))
+    editing.value = false
     await load()
   } catch (error) {
     notify.error(error)
@@ -135,7 +149,20 @@ onMounted(() => {
 </script>
 
 <template>
-  <PageHeader :title="title" :crumbs="crumbs" :back-to="{ name: 'kit', params: { id: kitId } }" />
+  <PageHeader :title="title" :crumbs="crumbs" :back-to="{ name: 'kit', params: { id: kitId } }">
+    <template v-if="miniature" #actions>
+      <Button
+        :aria-label="t('workbench.miniature.menu')"
+        severity="secondary"
+        text
+        data-test="miniature-menu"
+        @click="(event: Event) => actionsMenu?.toggle(event)"
+      >
+        <Ellipsis :size="20" aria-hidden="true" />
+      </Button>
+      <Menu ref="actionsMenu" :model="actionItems" popup />
+    </template>
+  </PageHeader>
 
   <p v-if="loadError" class="section muted" role="alert">{{ notify.errorText(loadError) }}</p>
 
@@ -199,33 +226,39 @@ onMounted(() => {
       <MiniatureTimeline :notes="notes" :photos="miniature.photos" @edit="openNote" />
     </section>
 
-    <form class="form section" data-test="miniature-form" @submit.prevent="saveDetails">
-      <h2 class="section__title">{{ t('workbench.miniature.details') }}</h2>
-      <div class="form-field">
-        <label for="miniature-name">{{ t('workbench.miniature.name') }}</label>
-        <InputText v-model="name" id="miniature-name" fluid />
-      </div>
-      <div class="form-field">
-        <label for="miniature-scheme">{{ t('workbench.miniature.ownScheme') }}</label>
-        <Select
-          v-model="schemeId"
-          input-id="miniature-scheme"
-          :options="schemeOptions"
-          option-label="name"
-          option-value="id"
-          fluid
-        />
-      </div>
-      <div class="form-actions">
-        <Button
-          type="submit"
-          :label="t('common.save')"
-          :loading="saving"
-          :disabled="!name.trim()"
-        />
-      </div>
-    </form>
-
+    <Dialog
+      v-model:visible="editing"
+      :header="t('workbench.miniature.edit')"
+      modal
+      :style="{ width: '26rem' }"
+    >
+      <form class="form miniature__form" data-test="miniature-form" @submit.prevent="saveDetails">
+        <div class="form-field">
+          <label for="miniature-name">{{ t('workbench.miniature.name') }}</label>
+          <InputText v-model="name" id="miniature-name" fluid />
+        </div>
+        <div class="form-field">
+          <label for="miniature-scheme">{{ t('workbench.miniature.ownScheme') }}</label>
+          <Select
+            v-model="schemeId"
+            input-id="miniature-scheme"
+            :options="schemeOptions"
+            option-label="name"
+            option-value="id"
+            fluid
+          />
+        </div>
+        <div class="form-actions">
+          <Button :label="t('common.cancel')" severity="secondary" text @click="editing = false" />
+          <Button
+            type="submit"
+            :label="t('common.save')"
+            :loading="saving"
+            :disabled="!name.trim()"
+          />
+        </div>
+      </form>
+    </Dialog>
     <NoteEditor
       v-model:visible="noteOpen"
       :note="noteEditing"
@@ -261,6 +294,10 @@ onMounted(() => {
 
 .miniature__check--hidden {
   visibility: hidden;
+}
+
+.miniature__form {
+  padding: 0;
 }
 
 .miniature__history {

@@ -84,13 +84,8 @@ body {
   list-style: none;
 }
 
-/* Keep toasts above the bottom tab bar on phones. */
-.p-toast.p-toast-bottom-center {
-  bottom: calc(var(--app-nav-height) + env(safe-area-inset-bottom) + 0.75rem);
-}
-
-@media (min-width: 768px) {
-  .p-toast.p-toast-bottom-center {
-    bottom: 1.5rem;
-  }
+/* Toasts at the top, clear of the bottom tab bar and the painting screen's actions,
+   and below the phone's status bar / notch. */
+.p-toast.p-toast-top-center {
+  top: calc(env(safe-area-inset-top) + 0.75rem);
 }

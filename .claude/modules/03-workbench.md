@@ -257,7 +257,7 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 - `PinEditor` is self-contained with normalized coordinates (Vitest covers placing, dragging, read-only selecting). 191 Vitest tests; Playwright "photo → numbered pins → a recipe on each part → missing paints to the wishlist" on desktop and phone.
 
 **For the user's review (noticed while testing, not changed)**
-- A toast can briefly cover the Photo/Status bar on the painting screen.
+- ~~A toast can briefly cover the Photo/Status bar on the painting screen.~~ Fixed 2026-11-15: toasts are at the top.
 - The missing-paints banner keeps counting paints that are already on the wishlist (still not owned); "Add to wishlist" then says they're already there. It could say "on your wishlist" instead.
 - Not in the UI yet although the API supports them: photos on individual miniatures, notes on parts, tags on schemes/parts, reordering kits in a project.
 
@@ -363,6 +363,8 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 **Second round (2026-11-15):** notes are tiles in a grid (one column on phones, ~15rem tiles on desktop), led by their first photo with "+N" for more, long text shortened (the editor shows it all). The miniature page has no "Remove" button anymore (the user has another idea for that spot); removing is done from the kit's selection. In selection mode the kit's bottom bar becomes Photo/Note (exactly one selected), Stage (n) and Remove (only miniatures still in the box, never all of them; hints explain why when disabled). "Status" reads "Stage" on the kit screen too.
 
 **Third round (2026-11-15):** kits can have their own name (`project_items.name`, nullable; `display_name` falls back to the model's name, and the collection model isn't renamed). The kit's ⋯ menu starts with "Edit kit" (name, with the model's name as placeholder). The project screen's pencil and trash moved into a ⋯ menu (Edit project, Delete project), like the kit. API: `project_items` return `name` (shown) and `own_name`; `PATCH /project_items/:id { name }`.
+
+**Fourth round (2026-11-15):** the miniature page's name/scheme form moved into "Edit miniature" in a ⋯ menu (a dialog, like "Edit kit"), so the page is stage, Photo/Note and the timeline. Toasts moved to the top of the screen (they covered the painting screen's bottom bar). The user reviewed the project, kit and miniature screens and is happy with them: "each shows info of a different group on the same thing". No further changes requested for 03a/03b-1.
 
 ### Phase 03b-2
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.

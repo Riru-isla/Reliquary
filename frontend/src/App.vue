@@ -5,6 +5,6 @@ import Toast from 'primevue/toast'
 
 <template>
   <RouterView />
-  <Toast position="bottom-center" />
+  <Toast position="top-center" />
   <ConfirmDialog />
 </template>

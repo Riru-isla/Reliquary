@@ -77,7 +77,7 @@ describe('MiniatureView', () => {
       .mockRejectedValueOnce(new Error('down'))
     const { wrapper } = await mountPage()
 
-    const items = wrapper.getComponent({ name: 'Menu' }).props('model') as {
+    const items = wrapper.findAllComponents({ name: 'Menu' })[1]!.props('model') as {
       key: string
       current: boolean
       command: () => Promise<void>
@@ -100,6 +100,18 @@ describe('MiniatureView', () => {
       .mockRejectedValueOnce(new Error('down'))
     const { wrapper } = await mountPage()
 
+    // "Edit miniature" is in the ⋯ menu; the form opens in a dialog.
+    expect(wrapper.find('[data-test="miniature-form"]').exists()).toBe(false)
+    const actions = wrapper.findAllComponents({ name: 'Menu' })[0]!.props('model') as {
+      label: string
+      command: () => void
+    }[]
+    expect(actions.map((item) => item.label)).toEqual(['Edit miniature'])
+    await wrapper.get('[data-test="miniature-menu"]').trigger('click')
+    actions[0]!.command()
+    await flushPromises()
+    expect((wrapper.get('#miniature-name').element as HTMLInputElement).value).toBe('#1')
+
     const scheme = wrapper.getComponent({ name: 'Select' })
     expect(scheme.props('modelValue')).toBe(0)
     expect((scheme.props('options') as { name: string }[])[0]!.name).toBe(
@@ -110,12 +122,16 @@ describe('MiniatureView', () => {
     await wrapper.get('[data-test="miniature-form"]').trigger('submit')
     await flushPromises()
     expect(api.updateMiniature).toHaveBeenCalledWith(2, { name: 'Champion', scheme_id: 4 })
+    expect(wrapper.find('[data-test="miniature-form"]').exists()).toBe(false) // closed
 
+    actions[0]!.command()
+    await flushPromises()
     wrapper.getComponent({ name: 'Select' }).vm.$emit('update:modelValue', 0)
     await wrapper.get('[data-test="miniature-form"]').trigger('submit')
     await flushPromises()
     expect(api.updateMiniature).toHaveBeenLastCalledWith(2, { name: '#1', scheme_id: null })
     expect(toastAdd).toHaveBeenLastCalledWith(expect.objectContaining({ severity: 'error' }))
+    expect(wrapper.find('[data-test="miniature-form"]').exists()).toBe(true) // stays open
   })
 
   it('adds a photo/note on the miniature with its stage, and edits one', async () => {

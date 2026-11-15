@@ -596,7 +596,9 @@
       "stageChanged": "Marked as {stage}",
       "notesAndPhotos": "Notes and photos",
       "details": "Details",
-      "removed": "Miniature removed"
+      "removed": "Miniature removed",
+      "edit": "Edit miniature",
+      "menu": "Miniature actions"
     },
     "scheme": {
       "newTitle": "New scheme",
