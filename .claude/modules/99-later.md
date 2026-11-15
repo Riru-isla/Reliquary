@@ -19,4 +19,5 @@ Ideas that are deliberately **not** scheduled. Move an idea into a numbered modu
 - AI recipe suggestions from a reference photo (from module 03).
 - Mixer color preview: a swatch blending the paints' hex colors, for reading mixes from online guides ("50/50 red and white"). Must be labelled approximate (from module 03).
 - Box photo recognition for the wizard (from module 04).
-- Photos on more record types (boxes, recipes, paints…) and a gallery: timeline per miniature, before/after comparison, browsing all photos with filters.
+- Photos on more record types (recipes, paints…; boxes got photos on 2026-11-15) and a gallery: timeline per miniature, before/after comparison, browsing all photos with filters.
+- **Photo viewer (asked by the user 2026-11-15, "for later"):** clicking a photo should enlarge it inside the app (a lightbox: full size over the page, next/previous between the record's photos, close with Esc or a tap outside, swipe on phones) instead of opening the raw file in a new tab. Applies to every photo list: models, boxes, projects, kits, scheme parts, the cover picker.
