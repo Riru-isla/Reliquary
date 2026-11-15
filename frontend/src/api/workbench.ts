@@ -35,11 +35,19 @@ export interface ProjectItem {
   removable: boolean
 }
 
+// A miniature as a small card on the project screen (opens it on the painting screen).
+export interface MiniatureCard {
+  id: number
+  name: string
+  status: MiniatureStatus
+  thumbnail_url: string | null
+}
+
 export interface ProjectDetail extends ProjectSummary {
   notes: string | null
   cover_photo_id: number | null
   photos: Photo[]
-  items: ProjectItem[]
+  items: (ProjectItem & { miniatures: MiniatureCard[] })[]
 }
 
 export interface Miniature {

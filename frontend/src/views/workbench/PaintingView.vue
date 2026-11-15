@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
@@ -26,6 +26,7 @@ import { useWakeLock } from '@/composables/useWakeLock'
 const props = defineProps<{ id: string }>()
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const confirm = useConfirm()
 const notify = useNotify()
@@ -46,6 +47,11 @@ const photoInput = ref<HTMLInputElement | null>(null)
 async function load() {
   try {
     kit.value = await api.getPaintingView(Number(props.id))
+    // Opened from a miniature card on the project screen: start with it selected.
+    const wanted = Number(route.query.miniature)
+    if (!selected.value.length && kit.value.miniatures.some((m) => m.id === wanted)) {
+      selected.value = [wanted]
+    }
     missing.value = kit.value.scheme ? await api.schemeMissingPaints(kit.value.scheme.id) : []
   } catch (error) {
     loadError.value = error

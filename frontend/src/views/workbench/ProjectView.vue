@@ -3,22 +3,31 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import Menu from 'primevue/menu'
 import ProgressBar from 'primevue/progressbar'
 import { useConfirm } from 'primevue/useconfirm'
-import { Pencil, Plus, Star, Trash2 } from 'lucide-vue-next'
+import { Check, ChevronDown, Pencil, Plus, Star, Trash2 } from 'lucide-vue-next'
 import { uploadPhoto } from '@/api/collection'
 import * as api from '@/api/workbench'
-import { MINIATURE_STATUSES, type ProjectDetail, type ProjectItem } from '@/api/workbench'
+import {
+  MINIATURE_STATUSES,
+  PROJECT_STATUSES,
+  type ProjectDetail,
+  type ProjectItem,
+  type ProjectStatus,
+} from '@/api/workbench'
 import PageHeader from '@/components/ui/PageHeader.vue'
-import StatusBadge from '@/components/ui/StatusBadge.vue'
 import ModelThumb from '@/components/collection/ModelThumb.vue'
 import PhotoUploadButton from '@/components/collection/PhotoUploadButton.vue'
 import AddKitDialog, { type KitInput } from '@/components/workbench/AddKitDialog.vue'
+import MiniatureStrip from '@/components/workbench/MiniatureStrip.vue'
 import { useNotify } from '@/composables/useNotify'
 import { formatDate } from '@/i18n/format'
 import { fromIsoDate } from '@/utils/dates'
 
-// A project: progress, a grid of its kits, "Add models", photos (03-workbench, screen 2).
+// A project: status (changed right here), progress, its kits as a list with their
+// miniatures (each one opens on the painting screen), "Add models", photos
+// (03-workbench, screen 2; layout reviewed 2026-11-15).
 const props = defineProps<{ id: string }>()
 
 const { t, locale } = useI18n()
@@ -31,6 +40,28 @@ const loadError = ref<unknown>(null)
 const adding = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
+const statusMenu = ref<InstanceType<typeof Menu> | null>(null)
+
+const statusItems = computed(() =>
+  PROJECT_STATUSES.map((status) => ({
+    key: status,
+    label: t(`workbench.projectStatus.${status}`),
+    current: project.value?.status === status,
+    command: () => changeStatus(status),
+  })),
+)
+
+async function changeStatus(status: ProjectStatus) {
+  if (!project.value || project.value.status === status) return
+  try {
+    project.value = await api.updateProject(Number(props.id), { status })
+    notify.success(
+      t('workbench.project.statusChanged', { status: t(`workbench.projectStatus.${status}`) }),
+    )
+  } catch (error) {
+    notify.error(error)
+  }
+}
 
 async function load() {
   try {
@@ -154,16 +185,34 @@ onMounted(load)
   <template v-if="project">
     <section class="section">
       <div class="project__status">
-        <StatusBadge
-          :label="t(`workbench.projectStatus.${project.status}`)"
-          :tone="
-            project.status === 'done'
-              ? 'success'
-              : project.status === 'started'
-                ? 'info'
-                : 'neutral'
+        <Button
+          :class="['project__status-button', `project__status-button--${project.status}`]"
+          :aria-label="
+            t('workbench.project.changeStatus', {
+              status: t(`workbench.projectStatus.${project.status}`),
+            })
           "
-        />
+          aria-haspopup="menu"
+          size="small"
+          outlined
+          data-test="status-button"
+          @click="statusMenu?.toggle($event)"
+        >
+          <span>{{ t(`workbench.projectStatus.${project.status}`) }}</span>
+          <ChevronDown :size="14" aria-hidden="true" />
+        </Button>
+        <Menu ref="statusMenu" :model="statusItems" popup data-test="status-menu">
+          <template #item="{ item, props: itemProps }">
+            <a v-bind="itemProps.action" :data-test="`status-${item.key}`">
+              <Check
+                :size="14"
+                aria-hidden="true"
+                :class="{ 'project__status-check--hidden': !item.current }"
+              />
+              <span>{{ item.label }}</span>
+            </a>
+          </template>
+        </Menu>
         <span class="muted" data-test="progress">
           {{
             t('workbench.progress', { done: project.done_count, total: project.miniatures_count })
@@ -178,28 +227,38 @@ onMounted(load)
     </section>
 
     <section class="section">
-      <h2 class="section__title">{{ t('workbench.project.kits') }}</h2>
+      <div class="project__kits-header">
+        <h2 class="section__title">{{ t('workbench.project.kits') }}</h2>
+        <Button
+          :label="t('workbench.project.addKits')"
+          severity="secondary"
+          size="small"
+          text
+          data-test="add-kit"
+          @click="adding = true"
+        >
+          <template #icon><Plus :size="16" aria-hidden="true" /></template>
+        </Button>
+      </div>
       <p v-if="!project.items.length" class="muted project__empty">
         {{ t('workbench.project.noKits') }}
       </p>
-      <ul class="list-reset project__grid" data-test="kits">
-        <li v-for="item in project.items" :key="item.id">
-          <RouterLink :to="{ name: 'kit', params: { id: item.id } }" class="project__kit">
-            <ModelThumb :src="item.thumbnail_url" :size="160" />
-            <span class="project__kit-name">{{ item.catalog_item.name }}</span>
-            <span class="muted project__kit-summary">{{ kitSummary(item) }}</span>
+      <ul class="list-reset project__kits" data-test="kits">
+        <li v-for="item in project.items" :key="item.id" class="project__kit">
+          <RouterLink :to="{ name: 'kit', params: { id: item.id } }" class="project__kit-head">
+            <ModelThumb :src="item.thumbnail_url" :size="56" />
+            <span class="project__kit-text">
+              <span class="project__kit-name">{{ item.catalog_item.name }}</span>
+              <span class="muted project__kit-summary">{{ kitSummary(item) }}</span>
+              <span v-if="item.scheme" class="muted project__kit-scheme">{{
+                item.scheme.name
+              }}</span>
+            </span>
           </RouterLink>
-        </li>
-        <li>
-          <button
-            type="button"
-            class="project__kit project__add"
-            data-test="add-kit"
-            @click="adding = true"
-          >
-            <Plus :size="32" aria-hidden="true" />
-            <span>{{ t('workbench.project.addKits') }}</span>
-          </button>
+          <MiniatureStrip
+            :miniatures="item.miniatures"
+            :link-to="(m) => ({ name: 'kit', params: { id: item.id }, query: { miniature: m.id } })"
+          />
         </li>
       </ul>
     </section>
@@ -255,46 +314,67 @@ onMounted(load)
   margin: 0;
 }
 
-.project__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 0.75rem;
+.project__status-button {
+  gap: 0.375rem;
+}
+
+.project__status-button--started {
+  color: var(--p-sky-400);
+  border-color: currentcolor;
+}
+
+.project__status-button--done {
+  color: var(--p-green-500);
+  border-color: currentcolor;
+}
+
+.project__status-button--planned {
+  color: var(--app-text-muted);
+  border-color: var(--app-border);
+}
+
+.project__status-check--hidden {
+  visibility: hidden;
+}
+
+.project__kits-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.project__kits {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .project__kit {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  width: 100%;
+  gap: 0.5rem;
+}
+
+.project__kit-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   color: inherit;
-  font: inherit;
-  text-align: left;
   text-decoration: none;
 }
 
-.project__kit :deep(.model-thumb) {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 1;
+.project__kit-text {
+  display: flex;
+  flex-direction: column;
 }
 
 .project__kit-name {
   font-weight: 600;
 }
 
-.project__kit-summary {
+.project__kit-summary,
+.project__kit-scheme {
   font-size: 0.8125rem;
-}
-
-.project__add {
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
-  color: var(--app-text-muted);
-  background: none;
-  border: 2px dashed var(--app-border);
-  border-radius: 0.5rem;
-  cursor: pointer;
 }
 
 .project__photos {

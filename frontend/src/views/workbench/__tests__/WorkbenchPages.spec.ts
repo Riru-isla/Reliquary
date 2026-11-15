@@ -8,7 +8,13 @@ import PaintingView from '@/views/workbench/PaintingView.vue'
 import ProjectView from '@/views/workbench/ProjectView.vue'
 import RecipeEditorView from '@/views/workbench/RecipeEditorView.vue'
 import SchemeEditorView from '@/views/workbench/SchemeEditorView.vue'
-import { type ConfirmOptions, DialogStub, emitFrom, mountWithPlugins } from '@/test/helpers'
+import {
+  type ConfirmOptions,
+  DialogStub,
+  emitFrom,
+  makeRouter,
+  mountWithPlugins,
+} from '@/test/helpers'
 import { PAINT } from '@/views/paints/__tests__/fixtures'
 import { KIT, PROJECT, RECIPE, SCHEME } from './fixtures'
 
@@ -50,9 +56,56 @@ describe('ProjectView', () => {
 
     expect(wrapper.get('[data-test="progress"]').text()).toBe('1 / 4 done')
     expect(wrapper.get('[data-test="date-line"]').text()).toBe('Started Oct 1, 2026')
-    const kits = wrapper.findAll('[data-test="kits"] li')
+    const kits = wrapper.findAll('[data-test="kits"] > li')
     expect(kits[0]!.text()).toContain('×3 · 1 in the box, 1 primed, 1 done')
     expect(kits[1]!.text()).toContain('×1 · all done')
+  })
+
+  it("lists each kit's miniatures; each one opens on the painting screen", async () => {
+    const { wrapper } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
+    await flushPromises()
+
+    const pikemen = wrapper.findAll('[data-test="kits"] > li')[0]!
+    expect(pikemen.get('a').attributes('href')).toBe('/workbench/kits/20')
+    const minis = pikemen.findAll('[data-test^="miniature-"]')
+    expect(minis.map((m) => m.text())).toEqual(['SergeantDone', '#2Primed', '#3In the box'])
+    expect(minis[0]!.get('img').attributes('src')).toBe('/sergeant.jpg')
+    expect(minis[1]!.find('img').exists()).toBe(false)
+    expect(minis[1]!.attributes('href')).toBe('/workbench/kits/20?miniature=102')
+  })
+
+  it('changes the status right from the project screen', async () => {
+    vi.mocked(api.getProject).mockResolvedValue({ ...PROJECT, status: 'planned' })
+    vi.mocked(api.updateProject)
+      .mockResolvedValueOnce({ ...PROJECT, status: 'started' })
+      .mockRejectedValueOnce(new Error('down'))
+    const { wrapper } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
+    await flushPromises()
+
+    const button = () => wrapper.get('[data-test="status-button"]')
+    expect(button().text()).toBe('Planned')
+    expect(button().attributes('aria-label')).toBe("Change the project's status (Planned)")
+    const items = wrapper.getComponent({ name: 'Menu' }).props('model') as {
+      key: string
+      current: boolean
+      command: () => Promise<void>
+    }[]
+    expect(items.map((item) => [item.key, item.current])).toEqual([
+      ['planned', true],
+      ['started', false],
+      ['done', false],
+    ])
+
+    await items[0]!.command() // already planned: nothing to do
+    expect(api.updateProject).not.toHaveBeenCalled()
+    await items[1]!.command()
+    await flushPromises()
+    expect(api.updateProject).toHaveBeenCalledWith(30, { status: 'started' })
+    expect(button().text()).toBe('Active')
+
+    await (wrapper.getComponent({ name: 'Menu' }).props('model') as typeof items)[2]!.command()
+    await flushPromises()
+    expect(button().text()).toBe('Active') // a failure leaves it as it was
   })
 
   it('says how long a finished project took', async () => {
@@ -166,6 +219,20 @@ describe('PaintingView', () => {
     wrapper.getComponent({ name: 'PartsTree' }).vm.$emit('toggle', 101)
     await flushPromises()
     expect(wrapper.text()).not.toContain('Highlight mix')
+  })
+
+  it('starts with a miniature selected when opened from its card on the project screen', async () => {
+    const router = makeRouter()
+    await router.push({ name: 'kit', params: { id: 20 }, query: { miniature: '2' } })
+    const { wrapper } = mountWithPlugins(PaintingView, { props: { id: '20' }, global, router })
+    await flushPromises()
+    expect(wrapper.get('[data-test="miniature-2"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-test="miniature-1"]').attributes('aria-pressed')).toBe('false')
+
+    await router.push({ name: 'kit', params: { id: 20 }, query: { miniature: '999' } })
+    const unknown = mountWithPlugins(PaintingView, { props: { id: '20' }, global, router }).wrapper
+    await flushPromises()
+    expect(unknown.findAll('[aria-pressed="true"]')).toHaveLength(0)
   })
 
   it('changes the status of the selection, or of all miniatures when none is selected', async () => {

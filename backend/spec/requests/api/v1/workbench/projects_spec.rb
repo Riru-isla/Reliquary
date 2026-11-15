@@ -39,6 +39,24 @@ RSpec.describe "Painting projects, kits and miniatures API" do
       expect(json["data"]).to include("miniatures_count" => 8, "done_count" => 0)
     end
 
+    it "lists each kit's miniatures, in order, with status and photo" do
+      project = create(:painting_project, account: account)
+      item = create(:project_item, project: project, catalog_item: outrider, quantity: 2)
+      first, second = item.miniatures.to_a
+      second.change_status!("primed")
+      PhotoLink.create!(photo: create(:photo, account: account), subject: first)
+
+      get "/api/v1/painting_projects/#{project.id}"
+
+      miniatures = json["data"]["items"].first["miniatures"]
+      expect(miniatures.map { |m| m.slice("id", "name", "status") }).to eq([
+        { "id" => first.id, "name" => first.name, "status" => "in_box" },
+        { "id" => second.id, "name" => second.name, "status" => "primed" }
+      ])
+      expect(miniatures.first["thumbnail_url"]).to include("/rails/active_storage/")
+      expect(miniatures.last["thumbnail_url"]).to be_nil
+    end
+
     it "lists by status (active = started), most recently worked on first, with progress" do
       planned = create(:painting_project, account: account, name: "Planned")
       started = create(:painting_project, account: account, name: "Started", status: "started", last_activity_at: 1.day.ago)

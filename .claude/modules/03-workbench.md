@@ -280,5 +280,12 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 - Fixed while building: the "New model …" option was announced by screen readers as just the name (PrimeVue uses the option label as its accessible name); the label now says "New model …" (Add models and the Collection's box form). The Paints import button's accessible name was the raw key `paints.import`; now "Import paints".
 - Tests: Vitest for the dialog (existing model, new stub, with details, failure and retry, reset), the "New box…" round trip (incl. an unknown box id and a foreign return target), the nested-form fix. Playwright: a new model with a game created inline, added to a project (desktop and phone).
 
+**Project screen layout (agreed and built 2026-11-15):**
+- The status is a button on the project screen (Planned / Active / Done menu, current one ticked); no need to open the edit form. Dates are still recorded by the existing rule (started/finished on first change).
+- Kits are a list instead of a grid of big squares: per kit, its photo, name, "×10 · 3 in the box, 5 primed, 2 done" and scheme name (opens the kit), and underneath its miniatures as the same cards as the painting screen. A card opens the kit's painting screen with that miniature already selected (`?miniature=ID`). The cards show the miniature's own photo when it has one (no UI to add one yet), otherwise the status icon.
+- "Add models" is a small button in the Kits header instead of a full card.
+- API: `GET /painting_projects/:id` items now include `miniatures: [{ id, name, status, thumbnail_url }]`.
+- Next, after the user adds real photos of models and boxes: look at the screen again (ideas on the table: two columns on desktop, a cover header, recent activity).
+
 ### Phase 03b
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.

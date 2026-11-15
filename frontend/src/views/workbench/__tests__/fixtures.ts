@@ -175,6 +175,11 @@ export const PROJECT: ProjectDetail = {
       thumbnail_url: null,
       status_counts: { in_box: 1, assembled: 0, primed: 1, wip: 0, done: 1 },
       removable: false,
+      miniatures: [
+        { id: 101, name: 'Sergeant', status: 'done', thumbnail_url: '/sergeant.jpg' },
+        { id: 102, name: '#2', status: 'primed', thumbnail_url: null },
+        { id: 103, name: '#3', status: 'in_box', thumbnail_url: null },
+      ],
     },
     {
       id: 21,
@@ -185,6 +190,7 @@ export const PROJECT: ProjectDetail = {
       thumbnail_url: null,
       status_counts: { in_box: 0, assembled: 0, primed: 0, wip: 0, done: 1 },
       removable: false,
+      miniatures: [{ id: 104, name: 'Marshal', status: 'done', thumbnail_url: null }],
     },
   ],
 }

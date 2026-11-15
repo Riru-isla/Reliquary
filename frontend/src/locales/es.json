@@ -489,7 +489,9 @@
       "deleteConfirm": "¿Eliminar el proyecto «{name}»?",
       "deleted": "Proyecto eliminado",
       "kitSummary": "×{count} · {summary}",
-      "allDone": "todo terminado"
+      "allDone": "todo terminado",
+      "changeStatus": "Cambiar el estado del proyecto ({status})",
+      "statusChanged": "Proyecto marcado como {status}"
     },
     "projectForm": {
       "newTitle": "Nuevo proyecto",
