@@ -246,11 +246,18 @@ export const acquireProduct = (id: number, acquiredAt: string) =>
 export type PhotoSubject =
   'CatalogItem' | 'Product' | 'Project' | 'ProjectItem' | 'SchemePart' | 'Miniature'
 
-export function uploadPhoto(subjectType: PhotoSubject, subjectId: number, file: File) {
+// `stage` (a miniature status) dates the photo in a miniature's timeline.
+export function uploadPhoto(
+  subjectType: PhotoSubject,
+  subjectId: number,
+  file: File,
+  stage?: string | null,
+) {
   const form = new FormData()
   form.append('file', file)
   form.append('subject_type', subjectType)
   form.append('subject_id', String(subjectId))
+  if (stage) form.append('stage', stage)
   return data(apiRequest<{ data: Photo }>('/photos', { method: 'POST', body: form }))
 }
 export const deletePhoto = (id: number) => apiRequest<void>(`/photos/${id}`, { method: 'DELETE' })

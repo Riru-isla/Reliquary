@@ -1,6 +1,6 @@
 # 03 · Workbench
 
-**Status:** building (03a built and in review; 03b-1 Notes & photos ready; 03b-2 later)
+**Status:** building (03a in review; 03b-1 Notes & photos built 2026-11-15, in review; 03b-2 later)
 **Depends on:** 01 (owned and catalog items), 02 (paints)
 
 ## Purpose
@@ -339,6 +339,15 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 - [ ] Request specs, 100% backend coverage; Vitest for the editor, lists and search; Playwright for the first bullet.
 
 **Out of scope (later):** linking a note to several records (e.g. also to the box a bit came from), voice notes and AI conversion (module 04), the assistant's `search_notes` tool (module 04), the photo viewer (99-later).
+
+**03b-1 built (2026-11-15):**
+- Backend: `notes` + `note_paints` (migration `CreateNotes`), `Painting::Note` (subjects mapped `project`/`kit`/`miniature`/`scheme_part` → classes in `SUBJECTS`; `painting_project_id` copied before save; `search` scope = `websearch_to_tsquery('simple')` or `word_similarity` (`<%`) for typos, ranked by the better of the two, newest first on ties), `Notable` concern (association named `sticky_notes`, because projects and scheme parts already have a `notes` text column; `all_sticky_notes` removes every note on a real delete). `GET/POST/PATCH/DELETE /notes`; filters `project_id`, `kit_id` (the kit and its miniatures), `subject_type`+`subject_id`, `stage`, `status`, `q`. Serializer with `place` (project, kit, miniature, scheme part) preloaded per subject type. Demo seed: a build note on the Sergeant and a painting note (2 paints) on the Pikemen.
+- **Deviation:** photos are uploaded to the note's record first (`POST /photos` with the record as subject, and the stage), then listed in the note's `photo_ids`; the note links them too. So `/photos` doesn't need `"Note"` as a subject, and a note photo is always also its record's photo.
+- **Deviation:** paints are linked with a "Paints used" picker (chips) under the text, not as inline tokens inside the text. Simpler to use and to build; inline tokens can come later (or from the assistant).
+- Frontend: `NoteEditor` (text, stage, paints, photos; archive/reopen, delete, "Turn into recipe"), `NoteList` (cards with stage, status, place link, text, paints, photos). Painting screen: ✎ Note in the bottom bar (selected miniature or kit), the kit's open notes as chips, Photo goes to the one selected miniature with its stage. Miniature panel: timeline by stage (in the box → done, then "no stage"), photos not already in a note shown in their stage. Project screen: Notes section (newest 25, "See all"). Workbench → Notes: search (typos forgiven), Open/All, a project filter from "See all". Scheme editor: notes on the open part; `?part=` opens a part. Recipe editor: `?note=` pre-fills one step per paint and the note text; saving marks the note converted.
+- Fixed while building: the miniature panel's scheme dropdown was blank when the miniature uses its kit's scheme ("Same as the kit" now shows).
+- Tests: 11 request specs (100% backend coverage), Vitest for editor, list, painting screen, panel timeline, project notes, Notes tab, scheme part notes, recipe from a note; Playwright: photo + build note on the Sergeant → chips, panel, project Notes, misspelt search, back to the Sergeant (desktop and phone).
+- [x] Done when, bullets 1, 3, 4 and 5 (bullet 2, two photos in a note appearing in the cover picker, follows from note photos being the record's photos; the cover picker lists kit and project photos, not miniature ones).
 
 ### Phase 03b-2
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.

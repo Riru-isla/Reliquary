@@ -2,7 +2,7 @@ module Painting
   # A note with where it belongs (project › kit › miniature, or scheme › part), so
   # lists and, later, the assistant can say "Sergeant · Intercessors · assembled".
   module NoteSerializer
-    PRELOAD = [ :project, :subject, { note_paints: { paint: [ :brand, :range ] } },
+    PRELOAD = [ :project, :subject, { note_paints: { paint: [ :brand, :range, :stocks ] } },
                 { photos: { file_attachment: :blob } } ].freeze
     # What each kind of subject needs to describe its place.
     SUBJECT_PRELOAD = {
@@ -55,7 +55,8 @@ module Painting
     end
 
     def self.paint(paint)
-      { id: paint.id, name: paint.name, hex: paint.hex, brand: paint.brand.name, range: paint.range&.name }
+      { id: paint.id, name: paint.name, hex: paint.hex, brand: paint.brand.name, range: paint.range&.name,
+        owned_quantity: paint.owned_stock&.quantity.to_i }
     end
   end
 end

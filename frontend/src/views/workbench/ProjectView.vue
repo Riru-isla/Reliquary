@@ -22,6 +22,9 @@ import PhotoUploadButton from '@/components/collection/PhotoUploadButton.vue'
 import AddKitDialog, { type KitInput } from '@/components/workbench/AddKitDialog.vue'
 import MiniatureStrip from '@/components/workbench/MiniatureStrip.vue'
 import CoverDialog from '@/components/workbench/CoverDialog.vue'
+import NoteEditor from '@/components/workbench/NoteEditor.vue'
+import NoteList from '@/components/workbench/NoteList.vue'
+import { listNotes, type Note } from '@/api/notes'
 import { useNotify } from '@/composables/useNotify'
 import { formatDate } from '@/i18n/format'
 import { fromIsoDate } from '@/utils/dates'
@@ -43,6 +46,26 @@ const saving = ref(false)
 const uploading = ref(false)
 const statusMenu = ref<InstanceType<typeof Menu> | null>(null)
 const choosingCover = ref(false)
+// Every note in the project (on it, its kits and miniatures), newest first (03b-1).
+const notes = ref<Note[]>([])
+const notesTotal = ref(0)
+const noteEditing = ref<Note | null>(null)
+const noteOpen = ref(false)
+
+async function loadNotes() {
+  try {
+    const page = await listNotes({ project_id: Number(props.id) })
+    notes.value = page.data
+    notesTotal.value = page.meta.total
+  } catch {
+    notes.value = []
+  }
+}
+
+function openNote(note: Note | null) {
+  noteEditing.value = note
+  noteOpen.value = true
+}
 const savingCover = ref(false)
 
 // The cover: one of the suggested photos, a new one, or back to automatic.
@@ -173,7 +196,10 @@ function deleteProject() {
   })
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadNotes()
+})
 </script>
 
 <template>
@@ -295,6 +321,30 @@ onMounted(load)
       </ul>
     </section>
 
+    <section class="section" data-test="project-notes">
+      <div class="project__kits-header">
+        <h2 class="section__title">{{ t('workbench.notes.title') }}</h2>
+        <Button
+          :label="t('workbench.notes.add')"
+          severity="secondary"
+          size="small"
+          text
+          data-test="project-add-note"
+          @click="openNote(null)"
+        >
+          <template #icon><Plus :size="16" aria-hidden="true" /></template>
+        </Button>
+      </div>
+      <p v-if="!notes.length" class="muted project__empty">{{ t('workbench.notes.noneYet') }}</p>
+      <NoteList v-else :notes="notes" show-place @edit="openNote" />
+      <RouterLink
+        v-if="notesTotal > notes.length"
+        :to="{ name: 'workbench', query: { view: 'notes', project: project.id } }"
+        data-test="all-notes"
+        >{{ t('workbench.notes.seeAll', { count: notesTotal }) }}</RouterLink
+      >
+    </section>
+
     <section class="section">
       <h2 class="section__title">{{ t('workbench.project.photos') }}</h2>
       <ul v-if="project.photos.length" class="list-reset project__photos" data-test="photos">
@@ -321,6 +371,14 @@ onMounted(load)
     </section>
 
     <AddKitDialog v-model:visible="adding" :saving="saving" @submit="addKit" />
+    <NoteEditor
+      v-model:visible="noteOpen"
+      :note="noteEditing"
+      :subject="{ type: 'project', id: project.id }"
+      :place-label="project.name"
+      @saved="loadNotes"
+      @deleted="loadNotes"
+    />
     <CoverDialog
       v-model:visible="choosingCover"
       :project-id="project.id"

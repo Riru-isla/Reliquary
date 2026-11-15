@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
 import * as collectionApi from '@/api/collection'
+import * as notesApi from '@/api/notes'
 import * as api from '@/api/workbench'
 import PaintingView from '@/views/workbench/PaintingView.vue'
 import ProjectView from '@/views/workbench/ProjectView.vue'
@@ -16,7 +17,7 @@ import {
   mountWithPlugins,
 } from '@/test/helpers'
 import { PAINT } from '@/views/paints/__tests__/fixtures'
-import { KIT, PROJECT, RECIPE, SCHEME } from './fixtures'
+import { KIT, PROJECT, RECIPE, SCHEME, note, page } from './fixtures'
 
 vi.mock('@/api/workbench', async (original) => {
   const actual = await original<typeof import('@/api/workbench')>()
@@ -34,6 +35,13 @@ vi.mock('@/api/collection', async (original) => ({
   listCatalogItems: vi.fn<(...args: unknown[]) => unknown>(),
 }))
 
+vi.mock('@/api/notes', async (original) => ({
+  ...(await original<typeof import('@/api/notes')>()),
+  listNotes: vi.fn<(...args: unknown[]) => unknown>(),
+  getNote: vi.fn<(...args: unknown[]) => unknown>(),
+  updateNote: vi.fn<(...args: unknown[]) => unknown>(),
+}))
+
 const confirmRequire = vi.fn<(options: ConfirmOptions & { reject?: () => unknown }) => void>()
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
 
@@ -47,6 +55,7 @@ beforeEach(() => {
   vi.mocked(api.schemeMissingPaints).mockResolvedValue([PAINT])
   vi.mocked(api.getScheme).mockResolvedValue(structuredClone(SCHEME))
   vi.mocked(api.getRecipe).mockResolvedValue(structuredClone(RECIPE))
+  vi.mocked(notesApi.listNotes).mockResolvedValue(page([]))
 })
 
 describe('ProjectView', () => {
@@ -105,6 +114,43 @@ describe('ProjectView', () => {
     await flushPromises()
     expect(api.updateProject).toHaveBeenLastCalledWith(30, { cover_photo_id: null })
     expect(dialog().props('visible')).toBe(true) // failed: still open to try again
+  })
+
+  it("lists the project's notes with where they belong, adds one, and links to all of them", async () => {
+    vi.mocked(notesApi.listNotes).mockResolvedValue({
+      data: [note(1)],
+      meta: { page: 1, per_page: 25, total: 30, next: 2 },
+    })
+    const { wrapper } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
+    await flushPromises()
+
+    expect(notesApi.listNotes).toHaveBeenCalledWith({ project_id: 30 })
+    const section = wrapper.get('[data-test="project-notes"]')
+    expect(section.get('[data-test="note-place-link"]').text()).toBe(
+      'Sergeant · Pikeman · Brass Legion',
+    )
+    expect(section.get('[data-test="all-notes"]').attributes('href')).toBe(
+      '/workbench?view=notes&project=30',
+    )
+
+    await section.get('[data-test="project-add-note"]').trigger('click')
+    const editor = wrapper.getComponent({ name: 'NoteEditor' })
+    expect(editor.props()).toMatchObject({
+      visible: true,
+      note: null,
+      subject: { type: 'project', id: 30 },
+    })
+    editor.vm.$emit('saved', note(2))
+    await flushPromises()
+    expect(notesApi.listNotes).toHaveBeenCalledTimes(2)
+
+    await section.get('[data-test="note-edit"]').trigger('click')
+    expect(wrapper.getComponent({ name: 'NoteEditor' }).props('note')).toEqual(note(1))
+
+    vi.mocked(notesApi.listNotes).mockRejectedValue(new Error('down'))
+    wrapper.getComponent({ name: 'NoteEditor' }).vm.$emit('deleted', 1)
+    await flushPromises()
+    expect(wrapper.text()).toContain('No notes yet.')
   })
 
   it('changes the status right from the project screen', async () => {
@@ -268,6 +314,69 @@ describe('PaintingView', () => {
     expect(unknown.findAll('[aria-pressed="true"]')).toHaveLength(0)
   })
 
+  it("writes notes on the kit or the one selected miniature, and shows the kit's open notes", async () => {
+    vi.mocked(notesApi.listNotes).mockResolvedValue(
+      page([
+        note(1),
+        note(2, { place: { ...note(2).place, miniature: null }, body: null, photos: [] }),
+      ]),
+    )
+    const { wrapper } = await mountKit()
+
+    expect(notesApi.listNotes).toHaveBeenCalledWith({ kit_id: 20, status: 'open' })
+    const chips = wrapper.findAll('[data-test^="note-chip-"]').map((chip) => chip.text())
+    expect(chips).toEqual(['Sergeant:Head 45, plasma pistol and power fist', '0 photos'])
+
+    const editor = () => wrapper.getComponent({ name: 'NoteEditor' })
+    await wrapper.get('[data-test="open-note"]').trigger('click')
+    expect(editor().props()).toMatchObject({
+      note: null,
+      subject: { type: 'kit', id: 20 },
+      defaultStage: null,
+      placeLabel: 'Pikeman',
+    })
+
+    await wrapper.get('[data-test="miniature-2"]').trigger('click')
+    await wrapper.get('[data-test="open-note"]').trigger('click')
+    expect(editor().props()).toMatchObject({
+      subject: { type: 'miniature', id: 2 },
+      defaultStage: 'primed',
+      placeLabel: '#2 · Pikeman',
+    })
+
+    await wrapper.get('[data-test="note-chip-1"]').trigger('click')
+    expect(editor().props('note')).toEqual(note(1))
+    editor().vm.$emit('saved', note(1))
+    editor().vm.$emit('deleted', 1)
+    await flushPromises()
+    expect(api.getPaintingView).toHaveBeenCalledTimes(2)
+  })
+
+  it('a long note shows shortened, and a failed notes load shows no chips', async () => {
+    vi.mocked(notesApi.listNotes)
+      .mockResolvedValueOnce(page([note(1, { body: 'x'.repeat(60) })]))
+      .mockRejectedValueOnce(new Error('down'))
+    const { wrapper } = await mountKit()
+    expect(wrapper.get('[data-test="note-chip-1"]').text()).toBe(`Sergeant:${'x'.repeat(40)}…`)
+
+    wrapper.getComponent({ name: 'NoteEditor' }).vm.$emit('deleted', 1)
+    await flushPromises()
+    expect(wrapper.find('[data-test="note-chips"]').exists()).toBe(false)
+  })
+
+  it('a photo goes to the one selected miniature, with its stage', async () => {
+    vi.mocked(collectionApi.uploadPhoto).mockResolvedValue({} as never)
+    const { wrapper } = await mountKit()
+
+    await wrapper.get('[data-test="miniature-2"]').trigger('click')
+    const input = wrapper.get('[data-test="kit-photo-input"]')
+    const file = new File(['x'], 'mini.jpg')
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    await input.trigger('change')
+    await flushPromises()
+    expect(collectionApi.uploadPhoto).toHaveBeenCalledWith('Miniature', 2, file, 'primed')
+  })
+
   it('changes the status of the selection, or of all miniatures when none is selected', async () => {
     vi.mocked(api.setMiniatureStatus).mockResolvedValue([])
     const { wrapper } = await mountKit()
@@ -427,6 +536,34 @@ describe('SchemeEditorView', () => {
     return mounted
   }
 
+  it('opens the part from ?part= and lists and adds notes on it', async () => {
+    vi.mocked(notesApi.listNotes).mockResolvedValue(page([note(3)]))
+    vi.spyOn(client, 'fetchAll').mockResolvedValue([RECIPE])
+    const router = makeRouter()
+    await router.push('/workbench/schemes/3?part=102')
+    const { wrapper } = mountWithPlugins(SchemeEditorView, { props: { id: '3' }, global, router })
+    await flushPromises()
+
+    expect(notesApi.listNotes).toHaveBeenCalledWith({
+      subject_type: 'scheme_part',
+      subject_id: 102,
+      per_page: 100,
+    })
+    const notes = wrapper.get('[data-test="part-notes"]')
+    expect(notes.text()).toContain('Head 45')
+    await notes.get('[data-test="part-add-note"]').trigger('click')
+    const editor = wrapper.getComponent({ name: 'NoteEditor' })
+    expect(editor.props()).toMatchObject({ note: null, subject: { type: 'scheme_part', id: 102 } })
+    await notes.get('[data-test="note-edit"]').trigger('click')
+    expect(wrapper.getComponent({ name: 'NoteEditor' }).props('note')).toEqual(note(3))
+
+    vi.mocked(notesApi.listNotes).mockRejectedValue(new Error('down'))
+    editor.vm.$emit('saved', note(3))
+    await flushPromises()
+    expect(wrapper.get('[data-test="part-notes"]').text()).not.toContain('Head 45')
+    editor.vm.$emit('deleted', 3)
+  })
+
   it('lists parts as an indented tree with recipes, and saves the scheme name', async () => {
     vi.mocked(api.updateScheme).mockResolvedValue(SCHEME)
     const { wrapper } = await mountEditor('?kit=20')
@@ -585,6 +722,67 @@ describe('RecipeEditorView', () => {
     await vi.waitFor(() =>
       expect(router.currentRoute.value.fullPath).toBe('/workbench/schemes/3?kit=20'),
     )
+  })
+
+  it('turns a note into a recipe: one step per paint, the note text, then the note is converted', async () => {
+    vi.mocked(notesApi.getNote).mockResolvedValue(
+      note(5, {
+        body: 'Blood Glaze over Parchment',
+        paints: [
+          {
+            id: 1,
+            name: 'Blood Glaze',
+            hex: '#8E1B1B',
+            brand: 'Northwind',
+            range: null,
+            owned_quantity: 0,
+          },
+          { id: 2, name: 'Parchment', hex: null, brand: 'Kestrel', range: null, owned_quantity: 1 },
+        ],
+      }),
+    )
+    vi.mocked(notesApi.updateNote).mockResolvedValue(note(5))
+    vi.mocked(api.createRecipe).mockResolvedValue({ ...RECIPE, id: 12 })
+    vi.mocked(api.recipeMissingPaints).mockResolvedValue([])
+    const router = makeRouter()
+    await router.push('/workbench/recipes/new?note=5')
+    const { wrapper } = mountWithPlugins(RecipeEditorView, { global, router })
+    await flushPromises()
+
+    expect(notesApi.getNote).toHaveBeenCalledWith(5)
+    expect(wrapper.findAllComponents({ name: 'PaintPicker' })).toHaveLength(2)
+    expect(wrapper.text()).toContain('Blood Glaze')
+    expect(wrapper.text()).toContain('Owned ×1')
+    await wrapper.get('#recipe-name').setValue('Cloak')
+    await wrapper.get('[data-test="recipe-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(api.createRecipe).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Cloak',
+        notes: 'Blood Glaze over Parchment',
+        steps: [
+          expect.objectContaining({ paints: [{ paint_id: 1, amount: null }] }),
+          expect.objectContaining({ paints: [{ paint_id: 2, amount: null }] }),
+        ],
+      }),
+    )
+    expect(notesApi.updateNote).toHaveBeenCalledWith(5, { status: 'converted', recipe_id: 12 })
+  })
+
+  it('a note without paints starts with one empty step; a missing note shows an error', async () => {
+    vi.mocked(notesApi.getNote)
+      .mockResolvedValueOnce(note(5, { body: null }))
+      .mockRejectedValueOnce(new ApiError(404, 'not_found', ''))
+    const router = makeRouter()
+    await router.push('/workbench/recipes/new?note=5')
+    const { wrapper } = mountWithPlugins(RecipeEditorView, { global, router })
+    await flushPromises()
+    expect(wrapper.findAllComponents({ name: 'PaintPicker' })).toHaveLength(1)
+
+    const missing = mountWithPlugins(RecipeEditorView, { global, router }).wrapper
+    await flushPromises()
+    expect(missing.find('[role="alert"]').exists()).toBe(true)
   })
 
   it('edits an existing recipe: reorder steps, remove a paint, delete', async () => {

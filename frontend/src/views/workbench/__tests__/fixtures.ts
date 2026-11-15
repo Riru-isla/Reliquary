@@ -1,4 +1,6 @@
 import type { Miniature, PaintingView, ProjectDetail, Recipe, Scheme } from '@/api/workbench'
+import type { Photo } from '@/api/collection'
+import type { Note } from '@/api/notes'
 
 export const page = <T>(data: T[], next: number | null = null) => ({
   data,
@@ -194,3 +196,32 @@ export const PROJECT: ProjectDetail = {
     },
   ],
 }
+
+// Notes (03b-1)
+export const notePhoto = (id: number, stage: Photo['stage'] = null): Photo => ({
+  id,
+  caption: null,
+  stage,
+  taken_at: null,
+  urls: { thumb: `/t${id}.jpg`, medium: `/m${id}.jpg`, full: `/f${id}.jpg` },
+})
+
+export const note = (id: number, overrides: Partial<Note> = {}): Note => ({
+  id,
+  subject: { type: 'miniature', id: 1 },
+  place: {
+    project: { id: 30, name: 'Brass Legion' },
+    kit: { id: 20, name: 'Pikeman' },
+    miniature: { id: 1, name: 'Sergeant' },
+    scheme_part: null,
+  },
+  stage: 'assembled',
+  body: 'Head 45, plasma pistol and power fist',
+  status: 'open',
+  recipe_id: null,
+  paints: [],
+  photos: [],
+  created_at: '2026-11-15T10:00:00Z',
+  updated_at: '2026-11-15T10:00:00Z',
+  ...overrides,
+})

@@ -11,6 +11,7 @@ import Textarea from 'primevue/textarea'
 import { useConfirm } from 'primevue/useconfirm'
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-vue-next'
 import type { Paint } from '@/api/paints'
+import { getNote, updateNote } from '@/api/notes'
 import * as api from '@/api/workbench'
 import type { MixUnit } from '@/api/workbench'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -39,7 +40,9 @@ interface EditableStep {
 // Recipe editor (03-workbench, screens 4 and 5): steps of one paint, or several as a
 // mix with amounts. Paints come from Paint Vault, owned and not owned alike; when
 // saving, paints I don't own are offered for the wishlist in one confirmation.
-// Opened from a scheme part (?part=), the new recipe is assigned to it.
+// Opened from a scheme part (?part=), the new recipe is assigned to it. Opened from a
+// note (?note=, "Turn into recipe"), it starts with one step per linked paint and
+// the note's text; saving marks the note as converted (03b-1).
 const props = defineProps<{ id?: string }>()
 
 const { t } = useI18n()
@@ -80,9 +83,37 @@ function emptyStep(): EditableStep {
   return { key: nextKey++, description: '', notes: '', mixUnit: 'drops', paints: [] }
 }
 
+const noteId = computed(() =>
+  !props.id && typeof route.query.note === 'string' ? Number(route.query.note) : null,
+)
+
+async function fromNote(id: number) {
+  try {
+    const note = await getNote(id)
+    notes.value = note.body ?? ''
+    steps.value = note.paints.map((paint) => ({
+      ...emptyStep(),
+      paints: [
+        {
+          id: paint.id,
+          name: paint.name,
+          hex: paint.hex,
+          brand: paint.brand,
+          owned: paint.owned_quantity,
+          amount: null,
+        },
+      ],
+    }))
+    if (!steps.value.length) steps.value = [emptyStep()]
+  } catch (caught) {
+    error.value = notify.errorText(caught)
+  }
+}
+
 onMounted(async () => {
   if (!props.id) {
     steps.value = [emptyStep()]
+    if (noteId.value) await fromNote(noteId.value)
     return
   }
   try {
@@ -157,6 +188,7 @@ async function save() {
       ? await api.updateRecipe(Number(props.id), payload())
       : await api.createRecipe(payload())
     if (partId.value) await api.updatePart(partId.value, { recipe_id: saved.id })
+    if (noteId.value) await updateNote(noteId.value, { status: 'converted', recipe_id: saved.id })
     notify.success(t('workbench.recipe.saved'))
     const missing = await api.recipeMissingPaints(saved.id)
     if (missing.length) {

@@ -447,7 +447,8 @@
     "title": "Mesa de trabajo",
     "views": {
       "projects": "Proyectos",
-      "recipes": "Recetas"
+      "recipes": "Recetas",
+      "notes": "Notas"
     },
     "newProject": "Nuevo proyecto",
     "newRecipe": "Nueva receta",
@@ -551,7 +552,10 @@
       "menu": "Más acciones",
       "miniatureDone": "terminada",
       "photos": "Fotos del kit",
-      "alreadyOnWishlist": "Estas pinturas ya están en tu lista de deseos."
+      "alreadyOnWishlist": "Estas pinturas ya están en tu lista de deseos.",
+      "note": "Nota",
+      "photoAdded": "Foto añadida al kit",
+      "photoAddedTo": "Foto añadida a {name}"
     },
     "mix": {
       "showAs": "Ver como",
@@ -649,6 +653,47 @@
         "model": "Modelos",
         "box": "Cajas"
       }
+    },
+    "notes": {
+      "title": "Notas",
+      "add": "Añadir nota",
+      "noneYet": "Aún no hay notas.",
+      "noStage": "Sin fase",
+      "newTitle": "Nueva nota",
+      "editTitle": "Editar nota",
+      "for": "Para {place}",
+      "body": "Nota",
+      "bodyPlaceholder": "Cabeza 45, pistola de plasma y puño de combate… Agrax arriba, Nuln Oil abajo…",
+      "stage": "Fase",
+      "paints": "Pinturas usadas",
+      "removePaint": "Quitar {name}",
+      "photos": "Fotos",
+      "removePhoto": "Quitar la foto de la nota",
+      "needsSomething": "Escribe algo o añade una foto.",
+      "archive": "Archivar",
+      "reopen": "Reabrir",
+      "toRecipe": "Convertir en receta",
+      "saved": "Nota guardada",
+      "archived": "Nota archivada",
+      "reopened": "Nota reabierta",
+      "deleteConfirm": "¿Borrar esta nota? Sus fotos se quedan donde están.",
+      "deleted": "Nota borrada",
+      "edit": "Editar nota",
+      "status": {
+        "open": "Abierta",
+        "converted": "Receta",
+        "archived": "Archivada"
+      },
+      "photoCount": "1 foto | {count} fotos",
+      "search": "Buscar notas: bólter, cabeza 45, Agrax…",
+      "showOpen": "Abiertas",
+      "showAll": "Todas",
+      "onlyProject": "Solo {name}",
+      "empty": {
+        "title": "Aún no hay notas",
+        "description": "Escribe notas desde un proyecto, un kit o una miniatura: decisiones de montaje, pruebas de pintura, fotos."
+      },
+      "seeAll": "Ver las {count} notas"
     }
   },
   "attention": {

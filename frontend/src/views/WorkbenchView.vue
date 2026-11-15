@@ -8,25 +8,32 @@ import { Plus } from 'lucide-vue-next'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import ProjectsTab from './workbench/ProjectsTab.vue'
 import RecipesTab from './workbench/RecipesTab.vue'
+import NotesTab from './workbench/NotesTab.vue'
 
-// Workbench home: projects (03-workbench, screen 1), with the recipe library one tap away.
-const VIEWS = ['projects', 'recipes'] as const
+// Workbench home: projects (03-workbench, screen 1), with the recipe library and
+// every note (03b-1) one tap away.
+const VIEWS = ['projects', 'recipes', 'notes'] as const
 type View = (typeof VIEWS)[number]
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const view = computed<View>(() => (route.query.view === 'recipes' ? 'recipes' : 'projects'))
+const view = computed<View>(() =>
+  VIEWS.includes(route.query.view as View) ? (route.query.view as View) : 'projects',
+)
 const options = computed(() =>
   VIEWS.map((value) => ({ value, label: t(`workbench.views.${value}`) })),
 )
-const tabs = { projects: ProjectsTab, recipes: RecipesTab }
-const newAction = computed(() =>
-  view.value === 'recipes'
+const tabs = { projects: ProjectsTab, recipes: RecipesTab, notes: NotesTab }
+// Notes are always written on something (a project, kit, miniature or part), so the
+// Notes view has no "new" action.
+const newAction = computed(() => {
+  if (view.value === 'notes') return null
+  return view.value === 'recipes'
     ? { label: t('workbench.newRecipe'), to: { name: 'recipe-new' } }
-    : { label: t('workbench.newProject'), to: { name: 'project-new' } },
-)
+    : { label: t('workbench.newProject'), to: { name: 'project-new' } }
+})
 
 function setView(value: View | null) {
   if (value) void router.replace({ query: value === 'projects' ? {} : { view: value } })
@@ -37,6 +44,7 @@ function setView(value: View | null) {
   <PageHeader :title="t('workbench.title')">
     <template #actions>
       <Button
+        v-if="newAction"
         :label="newAction.label"
         size="small"
         data-test="new"

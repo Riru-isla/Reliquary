@@ -40,6 +40,7 @@ RSpec.describe "Notes (03b-1)" do
         "scheme_part" => nil
       )
       expect(note["paints"].pluck("name")).to eq([ "Agrax Earthshade", "Nuln Oil" ])
+      expect(note["paints"].pluck("owned_quantity")).to eq([ 0, 0 ])
       expect(note["photos"].pluck("id")).to eq([ before_wash.id, after_wash.id ])
       expect(sergeant.photos.reload.pluck(:id)).to eq([ before_wash.id, after_wash.id ])
     end

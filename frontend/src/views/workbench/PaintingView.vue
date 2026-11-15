@@ -6,14 +6,16 @@ import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
-import { Camera, CircleDot, Ellipsis, ShoppingBag } from 'lucide-vue-next'
+import { Camera, CircleDot, Ellipsis, NotebookPen, ShoppingBag } from 'lucide-vue-next'
 import { uploadPhoto } from '@/api/collection'
+import { listNotes, type Note, type NoteSubject } from '@/api/notes'
 import type { Paint } from '@/api/paints'
 import * as api from '@/api/workbench'
 import type { Miniature, MiniatureStatus, PaintingView } from '@/api/workbench'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import MiniatureDialog from '@/components/workbench/MiniatureDialog.vue'
 import MiniatureStrip from '@/components/workbench/MiniatureStrip.vue'
+import NoteEditor from '@/components/workbench/NoteEditor.vue'
 import PartsTree from '@/components/workbench/PartsTree.vue'
 import PinEditor from '@/components/workbench/PinEditor.vue'
 import StatusDialog from '@/components/workbench/StatusDialog.vue'
@@ -43,6 +45,44 @@ const saving = ref(false)
 const uploading = ref(false)
 const menu = ref<InstanceType<typeof Menu> | null>(null)
 const photoInput = ref<HTMLInputElement | null>(null)
+// Notes (03b-1): the kit's open notes as chips; ✎ Note writes on the one selected
+// miniature, or on the kit.
+const notes = ref<Note[]>([])
+const noteEditing = ref<Note | null>(null)
+const noteOpen = ref(false)
+const selectedMiniature = computed(() =>
+  selected.value.length === 1
+    ? (kit.value?.miniatures.find((m) => m.id === selected.value[0]) ?? null)
+    : null,
+)
+const noteSubject = computed<NoteSubject>(() =>
+  selectedMiniature.value
+    ? { type: 'miniature', id: selectedMiniature.value.id }
+    : { type: 'kit', id: Number(props.id) },
+)
+const notePlace = computed(() =>
+  [selectedMiniature.value?.name, kit.value?.catalog_item.name].filter(Boolean).join(' · '),
+)
+
+async function loadNotes() {
+  try {
+    notes.value = (await listNotes({ kit_id: Number(props.id), status: 'open' })).data
+  } catch {
+    notes.value = []
+  }
+}
+
+function openNote(note: Note | null) {
+  noteEditing.value = note
+  noteOpen.value = true
+}
+
+const chipText = (note: Note) =>
+  note.body
+    ? note.body.length > 40
+      ? `${note.body.slice(0, 40)}…`
+      : note.body
+    : t('workbench.notes.photoCount', { count: note.photos.length }, note.photos.length)
 
 async function load() {
   try {
@@ -53,6 +93,7 @@ async function load() {
       selected.value = [wanted]
     }
     missing.value = kit.value.scheme ? await api.schemeMissingPaints(kit.value.scheme.id) : []
+    void loadNotes()
   } catch (error) {
     loadError.value = error
   }
@@ -187,7 +228,13 @@ async function onPhoto(event: Event) {
   if (!file) return
   uploading.value = true
   try {
-    await uploadPhoto('ProjectItem', Number(props.id), file)
+    // With one miniature selected the photo is that miniature's, dated by its stage.
+    const mini = selectedMiniature.value
+    if (mini) await uploadPhoto('Miniature', mini.id, file, mini.status)
+    else await uploadPhoto('ProjectItem', Number(props.id), file)
+    notify.success(
+      mini ? t('workbench.kit.photoAddedTo', { name: mini.name }) : t('workbench.kit.photoAdded'),
+    )
     await load()
   } catch (error) {
     notify.error(error)
@@ -309,6 +356,22 @@ onMounted(load)
         />
       </div>
       <MiniatureStrip v-model:selected="selected" :miniatures="kit.miniatures" />
+      <ul v-if="notes.length" class="list-reset painting__notes" data-test="note-chips">
+        <li v-for="note in notes" :key="note.id">
+          <button
+            type="button"
+            class="painting__note"
+            :data-test="`note-chip-${note.id}`"
+            @click="openNote(note)"
+          >
+            <NotebookPen :size="14" aria-hidden="true" />
+            <span v-if="note.place.miniature" class="painting__note-who"
+              >{{ note.place.miniature.name }}:</span
+            >
+            <span>{{ chipText(note) }}</span>
+          </button>
+        </li>
+      </ul>
     </section>
 
     <section v-if="kit.scheme" class="section">
@@ -360,6 +423,15 @@ onMounted(load)
         <template #icon><Camera :size="20" aria-hidden="true" /></template>
       </Button>
       <Button
+        :label="t('workbench.kit.note')"
+        severity="secondary"
+        size="large"
+        data-test="open-note"
+        @click="openNote(null)"
+      >
+        <template #icon><NotebookPen :size="20" aria-hidden="true" /></template>
+      </Button>
+      <Button
         :label="t('workbench.kit.status')"
         size="large"
         data-test="open-status"
@@ -374,6 +446,15 @@ onMounted(load)
       :count="statusTargets.length"
       :saving="saving"
       @pick="pickStatus"
+    />
+    <NoteEditor
+      v-model:visible="noteOpen"
+      :note="noteEditing"
+      :subject="noteSubject"
+      :default-stage="selectedMiniature?.status ?? null"
+      :place-label="notePlace"
+      @saved="load"
+      @deleted="loadNotes"
     />
     <MiniatureDialog
       v-model:visible="detailOpen"
@@ -414,6 +495,31 @@ onMounted(load)
 
 .painting__strip-header .section__title {
   flex: 1;
+}
+
+.painting__notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.painting__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  padding: 0.25rem 0.625rem;
+  color: var(--app-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  background: var(--app-nav-background);
+  border: 1px solid var(--app-attention);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.painting__note-who {
+  font-weight: 600;
 }
 
 .painting__photos {

@@ -3,13 +3,15 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import Select from 'primevue/select'
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
+import * as notesApi from '@/api/notes'
 import * as api from '@/api/workbench'
 import WorkbenchView from '@/views/WorkbenchView.vue'
 import ProjectFormView from '@/views/workbench/ProjectFormView.vue'
 import ProjectsTab from '@/views/workbench/ProjectsTab.vue'
 import RecipesTab from '@/views/workbench/RecipesTab.vue'
-import { emitFrom, mountWithPlugins } from '@/test/helpers'
-import { PROJECT, RECIPE, page } from './fixtures'
+import NotesTab from '@/views/workbench/NotesTab.vue'
+import { emitFrom, makeRouter, mountWithPlugins } from '@/test/helpers'
+import { PROJECT, RECIPE, note, page } from './fixtures'
 
 vi.mock('@/api/workbench', async (original) => ({
   ...(await original<typeof import('@/api/workbench')>()),
@@ -18,6 +20,11 @@ vi.mock('@/api/workbench', async (original) => ({
   getProject: vi.fn<(...args: unknown[]) => unknown>(),
   createProject: vi.fn<(...args: unknown[]) => unknown>(),
   updateProject: vi.fn<(...args: unknown[]) => unknown>(),
+}))
+
+vi.mock('@/api/notes', async (original) => ({
+  ...(await original<typeof import('@/api/notes')>()),
+  listNotes: vi.fn<(...args: unknown[]) => unknown>(),
 }))
 
 beforeEach(() => {
@@ -48,6 +55,16 @@ describe('WorkbenchView', () => {
     emitFrom(wrapper, '[data-test="view-switch"]', 'update:modelValue', 'projects')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('has a Notes view, without a "new" action (notes are written on something)', async () => {
+    vi.mocked(notesApi.listNotes).mockResolvedValue(page([]))
+    const { wrapper, router } = mountWithPlugins(WorkbenchView)
+    await router.push('/workbench?view=notes')
+    await flushPromises()
+
+    expect(wrapper.findComponent(NotesTab).exists()).toBe(true)
+    expect(wrapper.find('[data-test="new"]').exists()).toBe(false)
   })
 })
 
@@ -122,6 +139,59 @@ describe('RecipesTab', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('No recipes yet')
+  })
+})
+
+describe('NotesTab', () => {
+  it('lists open notes, searches after a pause, shows all, and edits', async () => {
+    vi.useFakeTimers()
+    vi.mocked(notesApi.listNotes).mockResolvedValue(page([note(1)], 2))
+    const { wrapper } = mountWithPlugins(NotesTab)
+    await vi.runAllTimersAsync()
+
+    expect(notesApi.listNotes).toHaveBeenLastCalledWith({ status: 'open', page: 1 })
+    expect(wrapper.get('[data-test="note-place-link"]').text()).toBe(
+      'Sergeant · Pikeman · Brass Legion',
+    )
+
+    await wrapper.get('[data-test="notes-search"]').setValue(' boltr ')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(notesApi.listNotes).toHaveBeenLastCalledWith({ q: 'boltr', status: 'open', page: 1 })
+
+    emitFrom(wrapper, '[data-test="notes-show"]', 'update:modelValue', 'all')
+    await vi.runAllTimersAsync()
+    expect(notesApi.listNotes).toHaveBeenLastCalledWith({ q: 'boltr', page: 1 })
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Load more')!
+      .trigger('click')
+    expect(notesApi.listNotes).toHaveBeenLastCalledWith({ q: 'boltr', page: 2 })
+
+    await wrapper.get('[data-test="note-edit"]').trigger('click')
+    const editor = wrapper.getComponent({ name: 'NoteEditor' })
+    expect(editor.props('note')).toEqual(note(1))
+    editor.vm.$emit('update:visible', false)
+    await vi.runAllTimersAsync()
+    expect(wrapper.getComponent({ name: 'NoteEditor' }).props('note')).toBeNull()
+    editor.vm.$emit('saved', note(1))
+    editor.vm.$emit('deleted', 1)
+  })
+
+  it("shows one project's notes until cleared, and explains empty results", async () => {
+    vi.mocked(notesApi.listNotes).mockResolvedValue(page([note(1)]))
+    const router = makeRouter()
+    await router.push('/workbench?view=notes&project=30')
+    const { wrapper } = mountWithPlugins(NotesTab, { router })
+    await flushPromises()
+
+    expect(notesApi.listNotes).toHaveBeenLastCalledWith({ status: 'open', project_id: 30, page: 1 })
+    expect(wrapper.get('[data-test="notes-project"]').text()).toBe('Only Brass Legion')
+    vi.mocked(notesApi.listNotes).mockResolvedValue(page([]))
+    await wrapper.get('[data-test="notes-project"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/workbench?view=notes')
+    expect(wrapper.text()).toContain('No notes yet')
   })
 })
 

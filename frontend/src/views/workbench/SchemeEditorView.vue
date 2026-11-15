@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -10,11 +10,14 @@ import { useConfirm } from 'primevue/useconfirm'
 import { ArrowDown, ArrowUp, BookOpen, ChevronRight, Plus, Trash2, X } from 'lucide-vue-next'
 import { fetchAll } from '@/api/client'
 import { uploadPhoto } from '@/api/collection'
+import { listNotes, type Note } from '@/api/notes'
 import * as api from '@/api/workbench'
 import type { Recipe, Scheme, SchemePart } from '@/api/workbench'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import PhotoUploadButton from '@/components/collection/PhotoUploadButton.vue'
 import PinEditor from '@/components/workbench/PinEditor.vue'
+import NoteEditor from '@/components/workbench/NoteEditor.vue'
+import NoteList from '@/components/workbench/NoteList.vue'
 import { useNotify } from '@/composables/useNotify'
 
 // The scheme editor (03-workbench, screen 4): build the parts tree (add, rename, nest,
@@ -38,6 +41,28 @@ const newPartName = ref('')
 const partName = ref('')
 const pinTarget = ref<number | null>(null)
 const busy = ref(false)
+// Notes on the open part (03b-1).
+const partNotes = ref<Note[]>([])
+const noteEditing = ref<Note | null>(null)
+const noteOpen = ref(false)
+
+async function loadPartNotes(partId: number | null) {
+  partNotes.value = []
+  if (!partId) return
+  try {
+    partNotes.value = (
+      await listNotes({ subject_type: 'scheme_part', subject_id: partId, per_page: 100 })
+    ).data
+  } catch {
+    partNotes.value = []
+  }
+}
+watch(openPart, loadPartNotes)
+
+function openNote(note: Note | null) {
+  noteEditing.value = note
+  noteOpen.value = true
+}
 
 const kitId = computed(() => (typeof route.query.kit === 'string' ? route.query.kit : null))
 const backTo = computed(() =>
@@ -47,6 +72,11 @@ const backTo = computed(() =>
 async function load() {
   try {
     scheme.value = await api.getScheme(Number(props.id))
+    // Opened from a note on a part: start with that part open.
+    const wanted = Number(route.query.part)
+    if (openPart.value === null && scheme.value.parts.some((part) => part.id === wanted)) {
+      openPart.value = wanted
+    }
     name.value = scheme.value.name
     notes.value = scheme.value.notes ?? ''
   } catch (error) {
@@ -378,14 +408,43 @@ onMounted(load)
                 <PhotoUploadButton :loading="busy" @selected="(file) => addPhoto(part, file)" />
               </div>
             </div>
+
+            <div class="form-field" data-test="part-notes">
+              <div class="scheme-tree__notes-header">
+                <span>{{ t('workbench.notes.title') }}</span>
+                <Button
+                  :label="t('workbench.notes.add')"
+                  size="small"
+                  text
+                  data-test="part-add-note"
+                  @click="openNote(null)"
+                />
+              </div>
+              <NoteList v-if="partNotes.length" :notes="partNotes" @edit="openNote" />
+            </div>
           </div>
         </li>
       </ul>
     </section>
+    <NoteEditor
+      v-if="selected"
+      v-model:visible="noteOpen"
+      :note="noteEditing"
+      :subject="{ type: 'scheme_part', id: selected.id }"
+      :place-label="selected.name"
+      @saved="loadPartNotes(openPart)"
+      @deleted="loadPartNotes(openPart)"
+    />
   </template>
 </template>
 
 <style scoped>
+.scheme-tree__notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .scheme-tree__row {
   display: flex;
   align-items: center;

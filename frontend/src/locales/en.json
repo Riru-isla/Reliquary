@@ -447,7 +447,8 @@
     "title": "Workbench",
     "views": {
       "projects": "Projects",
-      "recipes": "Recipes"
+      "recipes": "Recipes",
+      "notes": "Notes"
     },
     "newProject": "New project",
     "newRecipe": "New recipe",
@@ -551,7 +552,10 @@
       "menu": "More actions",
       "miniatureDone": "done",
       "photos": "Kit photos",
-      "alreadyOnWishlist": "These paints are already on your wishlist."
+      "alreadyOnWishlist": "These paints are already on your wishlist.",
+      "note": "Note",
+      "photoAdded": "Photo added to the kit",
+      "photoAddedTo": "Photo added to {name}"
     },
     "mix": {
       "showAs": "Show as",
@@ -649,6 +653,47 @@
         "model": "Models",
         "box": "Boxes"
       }
+    },
+    "notes": {
+      "title": "Notes",
+      "add": "Add note",
+      "noneYet": "No notes yet.",
+      "noStage": "No stage",
+      "newTitle": "New note",
+      "editTitle": "Edit note",
+      "for": "For {place}",
+      "body": "Note",
+      "bodyPlaceholder": "Head 45, plasma pistol and power fist… Agrax on top, Nuln Oil below…",
+      "stage": "Stage",
+      "paints": "Paints used",
+      "removePaint": "Remove {name}",
+      "photos": "Photos",
+      "removePhoto": "Remove photo from the note",
+      "needsSomething": "Write something or add a photo.",
+      "archive": "Archive",
+      "reopen": "Reopen",
+      "toRecipe": "Turn into recipe",
+      "saved": "Note saved",
+      "archived": "Note archived",
+      "reopened": "Note reopened",
+      "deleteConfirm": "Delete this note? Its photos stay where they are.",
+      "deleted": "Note deleted",
+      "edit": "Edit note",
+      "status": {
+        "open": "Open",
+        "converted": "Recipe",
+        "archived": "Archived"
+      },
+      "photoCount": "1 photo | {count} photos",
+      "search": "Search notes: bolter, head 45, Agrax…",
+      "showOpen": "Open",
+      "showAll": "All",
+      "onlyProject": "Only {name}",
+      "empty": {
+        "title": "No notes yet",
+        "description": "Write notes from a project, a kit or a miniature: build choices, paint trials, photos."
+      },
+      "seeAll": "See all {count} notes"
     }
   },
   "attention": {

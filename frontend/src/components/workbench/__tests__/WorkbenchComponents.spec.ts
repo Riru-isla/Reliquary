@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import * as paintsApi from '@/api/paints'
+import * as notesApi from '@/api/notes'
 import * as api from '@/api/workbench'
 import MiniatureDialog from '@/components/workbench/MiniatureDialog.vue'
 import MiniatureStrip from '@/components/workbench/MiniatureStrip.vue'
@@ -12,11 +13,25 @@ import StatusDialog from '@/components/workbench/StatusDialog.vue'
 import { useWakeLock } from '@/composables/useWakeLock'
 import { DialogStub, emitFrom, mountWithPlugins } from '@/test/helpers'
 import { PAINT } from '@/views/paints/__tests__/fixtures'
-import { RECIPE, SCHEME, miniature } from '@/views/workbench/__tests__/fixtures'
+import {
+  RECIPE,
+  SCHEME,
+  miniature,
+  note,
+  notePhoto,
+  page,
+} from '@/views/workbench/__tests__/fixtures'
 
 vi.mock('@/api/workbench', async (original) => ({
   ...(await original<typeof import('@/api/workbench')>()),
   getMiniature: vi.fn<(...args: unknown[]) => unknown>(),
+}))
+vi.mock('@/api/notes', async (original) => ({
+  ...(await original<typeof import('@/api/notes')>()),
+  listNotes: vi.fn<(...args: unknown[]) => unknown>().mockResolvedValue({
+    data: [],
+    meta: { page: 1, per_page: 100, total: 0, next: null },
+  }),
 }))
 vi.mock('@/api/paints', async (original) => ({
   ...(await original<typeof import('@/api/paints')>()),
@@ -122,6 +137,61 @@ describe('StatusDialog and MiniatureDialog', () => {
     expect(wrapper.emitted('pick')).toEqual([['done']])
   })
 
+  it("shows the miniature's notes and photos as a timeline by stage, and adds notes", async () => {
+    const sergeant = { ...miniature(1, 'primed', 'Sergeant') }
+    vi.mocked(api.getMiniature).mockResolvedValue({
+      ...sergeant,
+      photos: [notePhoto(8, 'assembled'), notePhoto(9, 'primed'), notePhoto(10, null)],
+      history: [],
+    })
+    vi.mocked(notesApi.listNotes).mockResolvedValue(
+      page([
+        note(1, { photos: [notePhoto(8, 'assembled')] }),
+        note(2, { stage: null, body: 'Loose' }),
+      ]),
+    )
+    const { wrapper } = mountWithPlugins(MiniatureDialog, {
+      props: { visible: false, miniature: sergeant, schemes: [] },
+      global,
+    })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    expect(notesApi.listNotes).toHaveBeenCalledWith({
+      subject_type: 'miniature',
+      subject_id: 1,
+      per_page: 100,
+    })
+    const stages = wrapper.findAll('[data-test^="stage-"]')
+    expect(stages.map((s) => s.attributes('data-test'))).toEqual([
+      'stage-assembled',
+      'stage-primed',
+      'stage-none',
+    ])
+    expect(stages[0]!.findAll('img').map((img) => img.attributes('src'))).toEqual(['/t8.jpg']) // once
+    expect(stages[1]!.get('img').attributes('src')).toBe('/t9.jpg')
+    expect(stages[2]!.text()).toContain('Loose')
+    expect(stages[0]!.find('.status-badge').exists()).toBe(false) // the heading says the stage
+    expect(stages[2]!.get('img').attributes('src')).toBe('/t10.jpg')
+
+    await wrapper.get('[data-test="miniature-add-note"]').trigger('click')
+    const editor = wrapper.getComponent({ name: 'NoteEditor' })
+    expect(editor.props()).toMatchObject({
+      note: null,
+      subject: { type: 'miniature', id: 1 },
+      defaultStage: 'primed',
+      placeLabel: 'Sergeant',
+    })
+    await stages[0]!.get('[data-test="note-edit"]').trigger('click')
+    expect(wrapper.getComponent({ name: 'NoteEditor' }).props('note')).toMatchObject({ id: 1 })
+
+    vi.mocked(api.getMiniature).mockRejectedValue(new Error('down'))
+    vi.mocked(notesApi.listNotes).mockRejectedValue(new Error('down'))
+    editor.vm.$emit('saved', note(1))
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Loose') // notes gone, photos kept
+  })
+
   it('renames, picks an own scheme, shows the history and removes in-box miniatures', async () => {
     vi.mocked(api.getMiniature)
       .mockResolvedValueOnce({
@@ -145,11 +215,15 @@ describe('StatusDialog and MiniatureDialog', () => {
     await wrapper.setProps({ visible: true })
     await flushPromises()
     expect(wrapper.get('[data-test="history"]').text()).toContain('— → Primed')
+    // Using the kit's scheme shows "Same as the kit", and saves as no own scheme.
+    expect(wrapper.getComponent({ name: 'Select' }).props('modelValue')).toBe(0)
+    await wrapper.get('[data-test="miniature-form"]').trigger('submit')
+    expect(wrapper.emitted('save')!.at(-1)).toEqual([{ name: '#3', scheme_id: null }])
     await wrapper.get('#miniature-name').setValue(' Champion ')
     wrapper.getComponent({ name: 'Select' }).vm.$emit('update:modelValue', 4)
     await flushPromises()
     await wrapper.get('[data-test="miniature-form"]').trigger('submit')
-    expect(wrapper.emitted('save')).toEqual([[{ name: 'Champion', scheme_id: 4 }]])
+    expect(wrapper.emitted('save')!.at(-1)).toEqual([{ name: 'Champion', scheme_id: 4 }])
 
     await wrapper.get('[data-test="remove-miniature"]').trigger('click')
     expect(wrapper.emitted('remove')).toHaveLength(1)
