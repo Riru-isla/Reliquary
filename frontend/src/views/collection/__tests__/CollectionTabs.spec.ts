@@ -159,6 +159,14 @@ describe('ModelsTab', () => {
 })
 
 describe('BoxesTab', () => {
+  it("shows a box's first photo as its thumbnail", async () => {
+    vi.mocked(api.listProducts).mockResolvedValue(page([{ ...BOX, thumbnail_url: '/art.jpg' }]))
+    const { wrapper } = mountWithPlugins(BoxesTab)
+    await flushPromises()
+
+    expect(wrapper.get('[data-test="boxes-list"] img').attributes('src')).toBe('/art.jpg')
+  })
+
   it('lists boxes with their model count, searches, and loads more', async () => {
     vi.mocked(api.listProducts)
       .mockResolvedValueOnce(page([BOX], 2))
@@ -167,6 +175,7 @@ describe('BoxesTab', () => {
     const { wrapper } = mountWithPlugins(BoxesTab)
     await flushPromises()
     expect(wrapper.get('[data-test="boxes-list"]').text()).toContain('3 models')
+    expect(wrapper.find('[data-test="boxes-list"] img').exists()).toBe(false) // placeholder
 
     await wrapper
       .findAll('button')

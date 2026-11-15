@@ -11,9 +11,11 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import ListItem from '@/components/ui/ListItem.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import AcquireDialog from '@/components/collection/AcquireDialog.vue'
+import PhotoGallery from '@/components/collection/PhotoGallery.vue'
 import { useNotify } from '@/composables/useNotify'
 
-// A box: its contents and the "I bought this" action (01-collection, screen 2).
+// A box: its photos (box art first, large), its contents and the "I bought this"
+// action (01-collection, screen 2).
 const props = defineProps<{ id: string }>()
 
 const { t } = useI18n()
@@ -25,6 +27,28 @@ const box = ref<Product | null>(null)
 const loadError = ref<unknown>(null)
 const acquiring = ref(false)
 const saving = ref(false)
+const uploading = ref(false)
+
+async function upload(file: File) {
+  uploading.value = true
+  try {
+    await api.uploadPhoto('Product', Number(props.id), file)
+    await load()
+  } catch (error) {
+    notify.error(error)
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function deletePhoto(photoId: number) {
+  try {
+    await api.deletePhoto(photoId)
+    await load()
+  } catch (error) {
+    notify.error(error)
+  }
+}
 
 async function load() {
   try {
@@ -97,6 +121,17 @@ onMounted(load)
   <p v-if="loadError" class="section muted" role="alert">{{ notify.errorText(loadError) }}</p>
 
   <template v-if="box">
+    <section class="section">
+      <h2 class="section__title">{{ t('collection.model.photos') }}</h2>
+      <PhotoGallery
+        :photos="box.photos"
+        :uploading="uploading"
+        featured
+        @upload="upload"
+        @delete="deletePhoto"
+      />
+    </section>
+
     <section class="section">
       <h2 class="section__title">{{ t('collection.box.contents') }}</h2>
       <ul v-if="box.contents.length" class="list-reset" data-test="contents">

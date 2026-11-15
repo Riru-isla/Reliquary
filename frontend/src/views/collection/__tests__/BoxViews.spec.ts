@@ -16,6 +16,8 @@ vi.mock('@/api/collection', async (original) => ({
   acquireProduct: vi.fn<(...args: unknown[]) => unknown>(),
   listCatalogItems: vi.fn<(...args: unknown[]) => unknown>(),
   createCatalogItem: vi.fn<(...args: unknown[]) => unknown>(),
+  uploadPhoto: vi.fn<(...args: unknown[]) => unknown>(),
+  deletePhoto: vi.fn<(...args: unknown[]) => unknown>(),
 }))
 
 const confirmRequire = vi.fn<(options: ConfirmOptions) => void>()
@@ -46,6 +48,63 @@ describe('BoxDetailView', () => {
 
     expect(api.acquireProduct).toHaveBeenCalledWith(7, '2026-11-12')
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  })
+
+  it('shows the box art large, adds and deletes photos', async () => {
+    const photo = (id: number) => ({
+      id,
+      caption: null,
+      stage: null,
+      taken_at: null,
+      urls: { thumb: `/t${id}.jpg`, medium: `/m${id}.jpg`, full: `/f${id}.jpg` },
+    })
+    vi.mocked(api.getProduct).mockResolvedValue({ ...BOX, photos: [photo(1), photo(2)] })
+    vi.mocked(api.uploadPhoto).mockResolvedValue({} as never)
+    vi.mocked(api.deletePhoto).mockResolvedValue()
+    const { wrapper } = mountWithPlugins(BoxDetailView, { props: { id: '7' }, global })
+    await flushPromises()
+
+    const images = wrapper.findAll('[data-test="photos"] img').map((img) => img.attributes('src'))
+    expect(images).toEqual(['/m1.jpg', '/t2.jpg']) // the first one large (box art)
+
+    const file = new File(['x'], 'box.jpg', { type: 'image/jpeg' })
+    wrapper.getComponent({ name: 'PhotoUploadButton' }).vm.$emit('selected', file)
+    await flushPromises()
+    expect(api.uploadPhoto).toHaveBeenCalledWith('Product', 7, file)
+
+    await wrapper.findAll('[data-test="photos"] button')[1]!.trigger('click')
+    expect(confirmRequire.mock.calls.at(-1)![0].message).toBe('Delete this photo?')
+    await confirmRequire.mock.calls.at(-1)![0].accept()
+    await flushPromises()
+    expect(api.deletePhoto).toHaveBeenCalledWith(2)
+  })
+
+  it('reports failed photo uploads and deletes', async () => {
+    vi.mocked(api.uploadPhoto).mockRejectedValue(new ApiError(422, 'invalid_file', ''))
+    vi.mocked(api.deletePhoto).mockRejectedValue(new ApiError(0, 'network_error', ''))
+    vi.mocked(api.getProduct).mockResolvedValue({
+      ...BOX,
+      photos: [
+        {
+          id: 3,
+          caption: null,
+          stage: null,
+          taken_at: null,
+          urls: { thumb: '/t.jpg', medium: '/m.jpg', full: '/f.jpg' },
+        },
+      ],
+    })
+    const { wrapper } = mountWithPlugins(BoxDetailView, { props: { id: '7' }, global })
+    await flushPromises()
+
+    wrapper
+      .getComponent({ name: 'PhotoUploadButton' })
+      .vm.$emit('selected', new File(['x'], 'a.txt'))
+    await wrapper.get('[data-test="photos"] button').trigger('click')
+    await confirmRequire.mock.calls.at(-1)![0].accept()
+    await flushPromises()
+    expect(wrapper.findAll('[data-test="photos"] img')).toHaveLength(1)
+    expect(api.getProduct).toHaveBeenCalledTimes(1) // nothing reloaded
   })
 
   it('keeps the dialog open when acquiring fails', async () => {

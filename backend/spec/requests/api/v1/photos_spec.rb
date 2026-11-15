@@ -111,6 +111,23 @@ RSpec.describe "Photos" do
     expect(json["data"]["photos"].size).to eq(1)
   end
 
+  it "adds photos to a box (box art, contents), shown on the box and as its list thumbnail" do
+    box = create(:product, account: account, name: "Exodite box")
+    post "/api/v1/photos", params: { file: ExifJpeg.upload, subject_type: "Product", subject_id: box.id, caption: "Box art" }
+    expect(response).to have_http_status(:created)
+    create(:product, account: account, name: "Plain box")
+
+    get "/api/v1/products/#{box.id}"
+    expect(json["data"]["photos"].map { |photo| photo["caption"] }).to eq([ "Box art" ])
+    get "/api/v1/products"
+    expect(json["data"].to_h { |b| [ b["name"], b["thumbnail_url"]&.start_with?("/rails/active_storage/") ] })
+      .to eq("Exodite box" => true, "Plain box" => nil)
+
+    other_box = create(:product)
+    post "/api/v1/photos", params: { file: ExifJpeg.upload, subject_type: "Product", subject_id: other_box.id }
+    expect(response).to have_http_status(:not_found)
+  end
+
   it "rejects files that aren't images, or are too big" do
     text = Rack::Test::UploadedFile.new(StringIO.new("hello"), "text/plain", original_filename: "notes.txt")
     upload(file: text)

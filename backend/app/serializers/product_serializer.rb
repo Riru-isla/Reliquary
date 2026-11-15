@@ -1,4 +1,7 @@
+# A box with its contents and photos (box art, what's inside…).
 module ProductSerializer
+  PRELOAD = [ { product_contents: :catalog_item }, { photos: { file_attachment: :blob } } ].freeze
+
   def self.call(product)
     contents = product.product_contents.map do |content|
       {
@@ -16,7 +19,9 @@ module ProductSerializer
       properties: product.properties,
       last_verified_at: product.last_verified_at,
       contents: contents,
-      models_count: contents.sum { |content| content[:quantity] }
+      models_count: contents.sum { |content| content[:quantity] },
+      photos: product.photos.map { |photo| PhotoSerializer.call(photo) },
+      thumbnail_url: PhotoSerializer.thumb_url(product.photos.first)
     }
   end
 end

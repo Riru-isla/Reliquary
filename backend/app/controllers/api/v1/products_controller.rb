@@ -2,7 +2,7 @@ module Api
   module V1
     class ProductsController < BaseController
       def index
-        scope = Current.account.products.kept.includes(product_contents: :catalog_item).ordered
+        scope = Current.account.products.kept.includes(ProductSerializer::PRELOAD).ordered
         scope = scope.search(params[:q]) if params[:q].present?
         render_page(scope, ProductSerializer)
       end

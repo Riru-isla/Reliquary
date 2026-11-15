@@ -145,6 +145,13 @@ Quick stubs (made from the Workbench or a box form) need a gentle reminder that 
 - Tests: request spec (order, other accounts, discarded, limit, empty, auth), Vitest for the bell (dot, label, sections, "And N more", navigation, failed refresh), the dots (page, form, live updates, reviewed models), the nav layout; Playwright: stub → bell → page dots + tooltip → game/faction inline → photo → gone from the bell (desktop).
 - Note: the app's accent color is also yellow (buttons), so the dot uses the same family; it can be changed in one token if it blends in too much.
 
+## Review change: photos on boxes (agreed and built 2026-11-15)
+The user wanted box art and contents photos on boxes (e.g. a big box with two factions and scenery, whose art shows everything).
+- Backend: `Product` is `Photographable`; `POST /photos` accepts `subject_type: "Product"`; `ProductSerializer` adds `photos` and `thumbnail_url` (first photo).
+- Box page: a Photos section first, with the first photo (the box art) shown large; others as thumbnails. Boxes list: the first photo as the row thumbnail (placeholder icon without one).
+- `PhotoGallery` component, shared by the model and box pages (thumbnails open the full image; delete after confirming; "Add photo").
+- Not done (open question to the user): when a project starts from a box, should the box art become the project's cover?
+
 ## Implementation notes
 Built on 2026-11-12.
 

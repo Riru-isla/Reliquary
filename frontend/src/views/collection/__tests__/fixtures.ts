@@ -67,4 +67,6 @@ export const BOX: Product = {
     { id: 2, quantity: 1, catalog_item: { id: 6, name: 'Banner', status: 'reviewed' } },
   ],
   models_count: 3,
+  photos: [],
+  thumbnail_url: null,
 }

@@ -6,6 +6,7 @@ import { Package } from 'lucide-vue-next'
 import { listProducts, type CatalogFilters } from '@/api/collection'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ListItem from '@/components/ui/ListItem.vue'
+import ModelThumb from '@/components/collection/ModelThumb.vue'
 import SearchFilters from '@/components/collection/SearchFilters.vue'
 import { usePagedList } from '@/composables/usePagedList'
 
@@ -37,7 +38,7 @@ onMounted(() => list.reload())
         :subtitle="t('collection.boxes.modelsCount', box.models_count)"
         :to="{ name: 'box', params: { id: box.id } }"
       >
-        <template #leading><Package :size="24" aria-hidden="true" class="muted" /></template>
+        <template #leading><ModelThumb :src="box.thumbnail_url" /></template>
       </ListItem>
     </li>
   </ul>

@@ -2,6 +2,7 @@
 class Product < ApplicationRecord
   include AccountOwned
   include Discardable
+  include Photographable
 
   has_many :product_contents, -> { order(:id) }, dependent: :destroy, inverse_of: :product
   has_many :catalog_items, through: :product_contents

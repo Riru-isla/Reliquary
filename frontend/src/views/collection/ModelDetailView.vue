@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
-import { Pencil, Trash2, X } from 'lucide-vue-next'
+import { Pencil, Trash2 } from 'lucide-vue-next'
 import * as api from '@/api/collection'
 import type { CatalogItemDetail, OwnedItem } from '@/api/collection'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -15,7 +15,7 @@ import StatusBadge from '@/components/ui/StatusBadge.vue'
 import AddPurchaseDialog, {
   type PurchaseInput,
 } from '@/components/collection/AddPurchaseDialog.vue'
-import PhotoUploadButton from '@/components/collection/PhotoUploadButton.vue'
+import PhotoGallery from '@/components/collection/PhotoGallery.vue'
 import RemovePurchaseDialog from '@/components/collection/RemovePurchaseDialog.vue'
 import { useNotify } from '@/composables/useNotify'
 import { useAttentionStore } from '@/stores/attention'
@@ -112,16 +112,9 @@ async function upload(file: File) {
 }
 
 function deletePhoto(photoId: number) {
-  confirm.require({
-    message: t('collection.model.deletePhotoConfirm'),
-    acceptLabel: t('common.delete'),
-    rejectLabel: t('common.cancel'),
-    acceptProps: { severity: 'danger' },
-    accept: () =>
-      withSaving(async () => {
-        await api.deletePhoto(photoId)
-        await load()
-      }),
+  return withSaving(async () => {
+    await api.deletePhoto(photoId)
+    await load()
   })
 }
 
@@ -222,25 +215,12 @@ onMounted(load)
         {{ t('collection.model.photos')
         }}<AttentionDot v-if="needs('photo')" :hint="dot('photo')" />
       </h2>
-      <ul v-if="item.photos.length" class="list-reset detail__photos" data-test="photos">
-        <li v-for="photo in item.photos" :key="photo.id" class="detail__photo">
-          <a :href="photo.urls.full" target="_blank" rel="noopener">
-            <img :src="photo.urls.thumb" alt="" loading="lazy" />
-          </a>
-          <Button
-            :aria-label="t('collection.model.deletePhoto')"
-            class="detail__photo-delete"
-            severity="secondary"
-            rounded
-            size="small"
-            @click="deletePhoto(photo.id)"
-          >
-            <X :size="14" aria-hidden="true" />
-          </Button>
-        </li>
-      </ul>
-      <p v-else class="muted detail__empty">{{ t('collection.model.noPhotos') }}</p>
-      <div><PhotoUploadButton :loading="uploading" @selected="upload" /></div>
+      <PhotoGallery
+        :photos="item.photos"
+        :uploading="uploading"
+        @upload="upload"
+        @delete="deletePhoto"
+      />
     </section>
 
     <section class="section">
@@ -338,31 +318,6 @@ onMounted(load)
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
-}
-
-.detail__photos {
-  display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-}
-
-.detail__photo {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.detail__photo img {
-  display: block;
-  width: 7.5rem;
-  height: 7.5rem;
-  object-fit: cover;
-  border-radius: 0.5rem;
-}
-
-.detail__photo-delete {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
 }
 
 .detail__total {

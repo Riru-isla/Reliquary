@@ -111,6 +111,8 @@ export interface Product {
   last_verified_at: string | null
   contents: ProductContent[]
   models_count: number
+  photos: Photo[]
+  thumbnail_url: string | null
 }
 
 export interface CatalogFilters {
@@ -239,9 +241,10 @@ export const acquireProduct = (id: number, acquiredAt: string) =>
   )
 
 // Photos
-// Records a photo can be linked to (models here; projects, kits, scheme parts and
-// miniatures in the Workbench).
-export type PhotoSubject = 'CatalogItem' | 'Project' | 'ProjectItem' | 'SchemePart' | 'Miniature'
+// Records a photo can be linked to (models and boxes here; projects, kits, scheme
+// parts and miniatures in the Workbench).
+export type PhotoSubject =
+  'CatalogItem' | 'Product' | 'Project' | 'ProjectItem' | 'SchemePart' | 'Miniature'
 
 export function uploadPhoto(subjectType: PhotoSubject, subjectId: number, file: File) {
   const form = new FormData()
