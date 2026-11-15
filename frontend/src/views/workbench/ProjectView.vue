@@ -28,6 +28,7 @@ import { listNotes, type Note } from '@/api/notes'
 import { useNotify } from '@/composables/useNotify'
 import { formatDate } from '@/i18n/format'
 import { fromIsoDate } from '@/utils/dates'
+import { earliestStage } from '@/utils/stages'
 
 // A project: status (changed right here), progress, its kits as a list with their
 // miniatures (each one opens on the painting screen), "Add models", photos
@@ -61,6 +62,15 @@ async function loadNotes() {
     notes.value = []
   }
 }
+
+// A project note's default stage: the earliest stage among all its miniatures.
+const projectStage = computed(() =>
+  earliestStage(
+    (project.value?.items ?? []).flatMap((item) =>
+      MINIATURE_STATUSES.filter((status) => item.status_counts[status] > 0),
+    ),
+  ),
+)
 
 function openNote(note: Note | null) {
   noteEditing.value = note
@@ -315,7 +325,7 @@ onMounted(() => {
           </RouterLink>
           <MiniatureStrip
             :miniatures="item.miniatures"
-            :link-to="(m) => ({ name: 'kit', params: { id: item.id }, query: { miniature: m.id } })"
+            :link-to="(m) => ({ name: 'miniature', params: { kitId: item.id, id: m.id } })"
           />
         </li>
       </ul>
@@ -375,6 +385,7 @@ onMounted(() => {
       v-model:visible="noteOpen"
       :note="noteEditing"
       :subject="{ type: 'project', id: project.id }"
+      :default-stage="projectStage"
       :place-label="project.name"
       @saved="loadNotes"
       @deleted="loadNotes"

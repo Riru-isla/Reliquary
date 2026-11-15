@@ -21,3 +21,5 @@ Ideas that are deliberately **not** scheduled. Move an idea into a numbered modu
 - Box photo recognition for the wizard (from module 04).
 - Photos on more record types (recipes, paints…; boxes got photos on 2026-11-15) and a gallery: timeline per miniature, before/after comparison, browsing all photos with filters.
 - **Photo viewer (asked by the user 2026-11-15, "for later"):** clicking a photo should enlarge it inside the app (a lightbox: full size over the page, next/previous between the record's photos, close with Esc or a tap outside, swipe on phones) instead of opening the raw file in a new tab. Applies to every photo list: models, boxes, projects, kits, scheme parts, the cover picker.
+- **Shared note for several miniatures** (from the 03b-1 review, 2026-11-15): one note written once for a selection ("these 5 use the alternative heads"), shown on each miniature's page.
+- **Project and kit screens** (from the 03b-1 review): decide what each should show, or merge them.

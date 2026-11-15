@@ -105,6 +105,12 @@ export const routes: RouteRecordRaw[] = [
         props: true,
       },
       {
+        path: 'workbench/kits/:kitId/miniatures/:id',
+        name: 'miniature',
+        component: () => import('@/views/workbench/MiniatureView.vue'),
+        props: true,
+      },
+      {
         path: 'workbench/kits/:id',
         name: 'kit',
         component: () => import('@/views/workbench/PaintingView.vue'),

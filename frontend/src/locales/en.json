@@ -15,7 +15,8 @@
     "optional": "optional",
     "yes": "Yes",
     "no": "No",
-    "saved": "Saved"
+    "saved": "Saved",
+    "breadcrumb": "Where you are"
   },
   "nav": {
     "main": "Main navigation",
@@ -555,7 +556,10 @@
       "alreadyOnWishlist": "These paints are already on your wishlist.",
       "note": "Note",
       "photoAdded": "Photo added to the kit",
-      "photoAddedTo": "Photo added to {name}"
+      "photoAddedTo": "Photo added to {name}",
+      "photoNote": "Photo/Note",
+      "select": "Select",
+      "doneSelecting": "Done"
     },
     "mix": {
       "showAs": "Show as",
@@ -572,7 +576,13 @@
       "removeConfirm": "Remove {name}? Only miniatures still in the box can be removed.",
       "history": "History",
       "historyLine": "{from} → {to}",
-      "photos": "Photos"
+      "photos": "Photos",
+      "sameAsKitNamed": "Same as the kit ({name})",
+      "changeStage": "Change the stage ({stage})",
+      "stageChanged": "Marked as {stage}",
+      "notesAndPhotos": "Notes and photos",
+      "details": "Details",
+      "removed": "Miniature removed"
     },
     "scheme": {
       "newTitle": "New scheme",
@@ -660,7 +670,7 @@
       "add": "Add note",
       "noneYet": "No notes yet.",
       "noStage": "No stage",
-      "newTitle": "New note",
+      "newTitle": "New photo or note",
       "editTitle": "Edit note",
       "for": "For {place}",
       "body": "Note",

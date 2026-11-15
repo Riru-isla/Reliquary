@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
 import * as collectionApi from '@/api/collection'
@@ -70,7 +70,7 @@ describe('ProjectView', () => {
     expect(kits[1]!.text()).toContain('×1 · all done')
   })
 
-  it("lists each kit's miniatures; each one opens on the painting screen", async () => {
+  it("lists each kit's miniatures; each one opens its own page", async () => {
     const { wrapper } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
     await flushPromises()
 
@@ -80,7 +80,7 @@ describe('ProjectView', () => {
     expect(minis.map((m) => m.text())).toEqual(['SergeantDone', '#2Primed', '#3In the box'])
     expect(minis[0]!.get('img').attributes('src')).toBe('/sergeant.jpg')
     expect(minis[1]!.find('img').exists()).toBe(false)
-    expect(minis[1]!.attributes('href')).toBe('/workbench/kits/20?miniature=102')
+    expect(minis[1]!.attributes('href')).toBe('/workbench/kits/20/miniatures/102')
   })
 
   it('changes the cover: a suggested photo, a new one, or back to automatic', async () => {
@@ -139,6 +139,7 @@ describe('ProjectView', () => {
       visible: true,
       note: null,
       subject: { type: 'project', id: 30 },
+      defaultStage: 'in_box', // the earliest stage among the project's miniatures
     })
     editor.vm.$emit('saved', note(2))
     await flushPromises()
@@ -283,11 +284,19 @@ describe('PaintingView', () => {
     await flushPromises()
     return mounted
   }
+  const select = async (wrapper: VueWrapper, id: number) => {
+    if (!wrapper.find('[aria-pressed]').exists())
+      await wrapper.get('[data-test="select-mode"]').trigger('click')
+    await wrapper.get(`[data-test="miniature-${id}"]`).trigger('click')
+  }
 
-  it('shows the scheme, missing paints, miniatures and parts; tapping a pin opens its part', async () => {
+  it('shows breadcrumbs, the scheme, missing paints, miniatures and parts; a pin opens its part', async () => {
     const { wrapper } = await mountKit()
 
-    expect(wrapper.get('h1').text()).toBe('Pikeman · Brass Legion')
+    expect(wrapper.get('h1').text()).toBe('Pikeman')
+    const crumbs = wrapper.get('nav[aria-label="Where you are"]')
+    expect(crumbs.get('a').text()).toBe('Brass Legion')
+    expect(crumbs.get('a').attributes('href')).toBe('/workbench/projects/30')
     expect(wrapper.get('[data-test="missing"]').text()).toContain("1 paint you don't own")
     expect(wrapper.findAll('[data-test^="miniature-"]')).toHaveLength(3)
     expect(wrapper.text()).not.toContain('Highlight mix')
@@ -300,54 +309,56 @@ describe('PaintingView', () => {
     expect(wrapper.text()).not.toContain('Highlight mix')
   })
 
-  it('starts with a miniature selected when opened from its card on the project screen', async () => {
-    const router = makeRouter()
-    await router.push({ name: 'kit', params: { id: 20 }, query: { miniature: '2' } })
-    const { wrapper } = mountWithPlugins(PaintingView, { props: { id: '20' }, global, router })
-    await flushPromises()
-    expect(wrapper.get('[data-test="miniature-2"]').attributes('aria-pressed')).toBe('true')
-    expect(wrapper.get('[data-test="miniature-1"]').attributes('aria-pressed')).toBe('false')
+  it("cards open their miniature's page; Select turns them into a selection", async () => {
+    const { wrapper } = await mountKit()
 
-    await router.push({ name: 'kit', params: { id: 20 }, query: { miniature: '999' } })
-    const unknown = mountWithPlugins(PaintingView, { props: { id: '20' }, global, router }).wrapper
-    await flushPromises()
-    expect(unknown.findAll('[aria-pressed="true"]')).toHaveLength(0)
+    expect(wrapper.get('[data-test="miniature-2"]').attributes('href')).toBe(
+      '/workbench/kits/20/miniatures/2',
+    )
+    await wrapper.get('[data-test="select-mode"]').trigger('click')
+    const card = wrapper.get('[data-test="miniature-2"]')
+    expect(card.element.tagName).toBe('BUTTON')
+    await card.trigger('click')
+    expect(wrapper.text()).toContain('1 selected')
+    await wrapper.get('[data-test="select-mode"]').trigger('click') // Done: back to links
+    expect(wrapper.get('[data-test="miniature-2"]').attributes('href')).toBeDefined()
   })
 
-  it("writes notes on the kit or the one selected miniature, and shows the kit's open notes", async () => {
+  it("Photo/Note writes on the kit (or the one selected miniature); chips show the kit's own notes", async () => {
     vi.mocked(notesApi.listNotes).mockResolvedValue(
-      page([
-        note(1),
-        note(2, { place: { ...note(2).place, miniature: null }, body: null, photos: [] }),
-      ]),
+      page([note(2, { place: { ...note(2).place, miniature: null }, body: null, photos: [] })]),
     )
     const { wrapper } = await mountKit()
 
-    expect(notesApi.listNotes).toHaveBeenCalledWith({ kit_id: 20, status: 'open' })
-    const chips = wrapper.findAll('[data-test^="note-chip-"]').map((chip) => chip.text())
-    expect(chips).toEqual(['Sergeant:Head 45, plasma pistol and power fist', '0 photos'])
+    expect(notesApi.listNotes).toHaveBeenCalledWith({
+      subject_type: 'kit',
+      subject_id: 20,
+      status: 'open',
+    })
+    expect(wrapper.findAll('[data-test^="note-chip-"]').map((c) => c.text())).toEqual(['0 photos'])
 
     const editor = () => wrapper.getComponent({ name: 'NoteEditor' })
+    expect(wrapper.get('[data-test="open-note"]').text()).toBe('Photo/Note')
     await wrapper.get('[data-test="open-note"]').trigger('click')
     expect(editor().props()).toMatchObject({
       note: null,
       subject: { type: 'kit', id: 20 },
-      defaultStage: null,
+      defaultStage: 'in_box', // the earliest stage among its miniatures
       placeLabel: 'Pikeman',
     })
 
-    await wrapper.get('[data-test="miniature-2"]').trigger('click')
+    await select(wrapper, 2)
     await wrapper.get('[data-test="open-note"]').trigger('click')
     expect(editor().props()).toMatchObject({
       subject: { type: 'miniature', id: 2 },
       defaultStage: 'primed',
-      placeLabel: '#2 · Pikeman',
+      placeLabel: 'Pikeman #2',
     })
 
-    await wrapper.get('[data-test="note-chip-1"]').trigger('click')
-    expect(editor().props('note')).toEqual(note(1))
-    editor().vm.$emit('saved', note(1))
-    editor().vm.$emit('deleted', 1)
+    await wrapper.get('[data-test="note-chip-2"]').trigger('click')
+    expect(editor().props('note')).toMatchObject({ id: 2 })
+    editor().vm.$emit('saved', note(2))
+    editor().vm.$emit('deleted', 2)
     await flushPromises()
     expect(api.getPaintingView).toHaveBeenCalledTimes(2)
   })
@@ -357,45 +368,34 @@ describe('PaintingView', () => {
       .mockResolvedValueOnce(page([note(1, { body: 'x'.repeat(60) })]))
       .mockRejectedValueOnce(new Error('down'))
     const { wrapper } = await mountKit()
-    expect(wrapper.get('[data-test="note-chip-1"]').text()).toBe(`Sergeant:${'x'.repeat(40)}…`)
+    expect(wrapper.get('[data-test="note-chip-1"]').text()).toBe(`${'x'.repeat(40)}…`)
 
     wrapper.getComponent({ name: 'NoteEditor' }).vm.$emit('deleted', 1)
     await flushPromises()
     expect(wrapper.find('[data-test="note-chips"]').exists()).toBe(false)
   })
 
-  it('a photo goes to the one selected miniature, with its stage', async () => {
-    vi.mocked(collectionApi.uploadPhoto).mockResolvedValue({} as never)
-    const { wrapper } = await mountKit()
-
-    await wrapper.get('[data-test="miniature-2"]').trigger('click')
-    const input = wrapper.get('[data-test="kit-photo-input"]')
-    const file = new File(['x'], 'mini.jpg')
-    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
-    await input.trigger('change')
-    await flushPromises()
-    expect(collectionApi.uploadPhoto).toHaveBeenCalledWith('Miniature', 2, file, 'primed')
-  })
-
   it('changes the status of the selection, or of all miniatures when none is selected', async () => {
     vi.mocked(api.setMiniatureStatus).mockResolvedValue([])
     const { wrapper } = await mountKit()
 
-    await wrapper.get('[data-test="miniature-2"]').trigger('click')
+    await select(wrapper, 2)
     await wrapper.get('[data-test="open-status"]').trigger('click')
     await wrapper.get('[data-test="status-wip"]').trigger('click')
     await flushPromises()
     expect(api.setMiniatureStatus).toHaveBeenLastCalledWith([2], 'wip')
+    expect(wrapper.find('[aria-pressed]').exists()).toBe(false) // back to links
 
     await wrapper.get('[data-test="open-status"]').trigger('click')
     await wrapper.get('[data-test="status-done"]').trigger('click')
     await flushPromises()
     expect(api.setMiniatureStatus).toHaveBeenLastCalledWith([1, 2, 3], 'done')
 
+    await wrapper.get('[data-test="select-mode"]').trigger('click')
     await wrapper.get('[data-test="select-all"]').trigger('click')
     expect(wrapper.text()).toContain('3 selected')
     await wrapper.get('[data-test="select-all"]').trigger('click')
-    expect(wrapper.text()).not.toContain('selected')
+    expect(wrapper.text()).toContain('0 selected')
   })
 
   it('adds missing paints to the wishlist, saying what really happened', async () => {
@@ -413,31 +413,9 @@ describe('PaintingView', () => {
     expect(api.addPaintsToWishlist).toHaveBeenCalledTimes(2)
   })
 
-  it('edits one miniature: rename, own scheme, remove', async () => {
-    vi.mocked(api.updateMiniature).mockResolvedValue(KIT.miniatures[2]!)
-    vi.mocked(api.removeMiniature).mockResolvedValue()
-    vi.mocked(api.getMiniature).mockResolvedValue({ ...KIT.miniatures[2]!, history: [] })
-    const { wrapper } = await mountKit()
-
-    await wrapper.get('[data-test="miniature-3"]').trigger('click')
-    await wrapper.get('[data-test="miniature-details"]').trigger('click')
-    wrapper
-      .getComponent({ name: 'MiniatureDialog' })
-      .vm.$emit('save', { name: 'Banner', scheme_id: null })
-    await flushPromises()
-    expect(api.updateMiniature).toHaveBeenCalledWith(3, { name: 'Banner', scheme_id: null })
-
-    await wrapper.get('[data-test="miniature-details"]').trigger('click')
-    wrapper.getComponent({ name: 'MiniatureDialog' }).vm.$emit('remove')
-    await flushPromises()
-    expect(api.removeMiniature).toHaveBeenCalledWith(3)
-    expect(wrapper.find('[data-test="miniature-details"]').exists()).toBe(false)
-  })
-
-  it('switches scheme, uploads a kit photo, and uses the menu', async () => {
+  it('switches scheme and uses the menu', async () => {
     vi.mocked(api.setKitScheme).mockResolvedValue({} as never)
     vi.mocked(api.addMiniatures).mockResolvedValue({} as never)
-    vi.mocked(collectionApi.uploadPhoto).mockResolvedValue({} as never)
     vi.mocked(api.getPaintingView).mockResolvedValue({ ...structuredClone(KIT), removable: true })
     vi.mocked(api.removeKit).mockResolvedValue()
     const { wrapper, router } = await mountKit()
@@ -445,15 +423,6 @@ describe('PaintingView', () => {
     emitFrom(wrapper, '[data-test="scheme-select"]', 'update:modelValue', 3)
     await flushPromises()
     expect(api.setKitScheme).toHaveBeenCalledWith(20, 3)
-
-    const input = wrapper.get('[data-test="kit-photo-input"]')
-    const file = new File(['x'], 'kit.jpg')
-    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
-    await input.trigger('change')
-    await flushPromises()
-    expect(collectionApi.uploadPhoto).toHaveBeenCalledWith('ProjectItem', 20, file)
-    Object.defineProperty(input.element, 'files', { value: [], configurable: true })
-    await input.trigger('change')
 
     const items = wrapper.getComponent({ name: 'Menu' }).props('model') as {
       label: string
@@ -500,10 +469,8 @@ describe('PaintingView', () => {
 
   it('reports failures and load errors', async () => {
     vi.mocked(api.setMiniatureStatus).mockRejectedValue(new Error('down'))
-    vi.mocked(collectionApi.uploadPhoto).mockRejectedValue(new Error('down'))
     vi.mocked(api.getPaintingView).mockResolvedValueOnce({ ...structuredClone(KIT), scheme: null })
     vi.mocked(api.createScheme).mockRejectedValue(new Error('down'))
-    vi.mocked(api.removeKit).mockRejectedValue(new Error('down'))
     const { wrapper } = await mountKit()
 
     await wrapper.get('[data-test="create-scheme"]').trigger('click')
@@ -511,14 +478,6 @@ describe('PaintingView', () => {
     await wrapper.get('[data-test="status-done"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="status-dialog"]').exists()).toBe(true)
-
-    const input = wrapper.get('[data-test="kit-photo-input"]')
-    Object.defineProperty(input.element, 'files', {
-      value: [new File(['x'], 'k.jpg')],
-      configurable: true,
-    })
-    await input.trigger('change')
-    await flushPromises()
 
     vi.mocked(api.getPaintingView).mockRejectedValue(new ApiError(404, 'not_found', ''))
     const broken = mountWithPlugins(PaintingView, { props: { id: '99' }, global }).wrapper

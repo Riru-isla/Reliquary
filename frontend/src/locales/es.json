@@ -15,7 +15,8 @@
     "optional": "opcional",
     "yes": "Sí",
     "no": "No",
-    "saved": "Guardado"
+    "saved": "Guardado",
+    "breadcrumb": "Dónde estás"
   },
   "nav": {
     "main": "Navegación principal",
@@ -555,7 +556,10 @@
       "alreadyOnWishlist": "Estas pinturas ya están en tu lista de deseos.",
       "note": "Nota",
       "photoAdded": "Foto añadida al kit",
-      "photoAddedTo": "Foto añadida a {name}"
+      "photoAddedTo": "Foto añadida a {name}",
+      "photoNote": "Foto/Nota",
+      "select": "Seleccionar",
+      "doneSelecting": "Hecho"
     },
     "mix": {
       "showAs": "Ver como",
@@ -572,7 +576,13 @@
       "removeConfirm": "¿Quitar {name}? Solo se pueden quitar miniaturas que siguen en la caja.",
       "history": "Historial",
       "historyLine": "{from} → {to}",
-      "photos": "Fotos"
+      "photos": "Fotos",
+      "sameAsKitNamed": "El mismo que el kit ({name})",
+      "changeStage": "Cambiar la fase ({stage})",
+      "stageChanged": "Marcada como {stage}",
+      "notesAndPhotos": "Notas y fotos",
+      "details": "Datos",
+      "removed": "Miniatura quitada"
     },
     "scheme": {
       "newTitle": "Nuevo esquema",
@@ -660,7 +670,7 @@
       "add": "Añadir nota",
       "noneYet": "Aún no hay notas.",
       "noStage": "Sin fase",
-      "newTitle": "Nueva nota",
+      "newTitle": "Nueva foto o nota",
       "editTitle": "Editar nota",
       "for": "Para {place}",
       "body": "Nota",

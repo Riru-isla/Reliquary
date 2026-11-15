@@ -244,10 +244,17 @@ export interface MiniatureHistory {
   to_status: MiniatureStatus
   changed_at: string
 }
+// The miniature page (03b-1 review): the miniature with its history, where it belongs
+// and the schemes it could use.
+export interface MiniatureDetail extends Miniature {
+  history: MiniatureHistory[]
+  kit: { id: number; name: string; scheme: Reference | null }
+  project: Reference
+  available_schemes: SchemeSummary[]
+}
+
 export const getMiniature = (id: number) =>
-  data(
-    apiRequest<{ data: Miniature & { history: MiniatureHistory[] } }>(`/project_miniatures/${id}`),
-  )
+  data(apiRequest<{ data: MiniatureDetail }>(`/project_miniatures/${id}`))
 export const removeMiniature = (id: number) =>
   apiRequest<void>(`/project_miniatures/${id}`, { method: 'DELETE' })
 export const setMiniatureStatus = (ids: number[], status: MiniatureStatus) =>

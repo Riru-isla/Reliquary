@@ -219,7 +219,7 @@ describe('NoteList', () => {
       'Sergeant · Pikeman · Brass Legion',
     )
     expect(first.get('[data-test="note-place-link"]').attributes('href')).toBe(
-      '/workbench/kits/20?miniature=1',
+      '/workbench/kits/20/miniatures/1',
     )
     expect(first.text()).toContain('Head 45, plasma pistol and power fist')
     expect(first.text()).toContain('Agrax')

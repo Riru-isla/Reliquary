@@ -349,5 +349,16 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 - Tests: 11 request specs (100% backend coverage), Vitest for editor, list, painting screen, panel timeline, project notes, Notes tab, scheme part notes, recipe from a note; Playwright: photo + build note on the Sergeant → chips, panel, project Notes, misspelt search, back to the Sergeant (desktop and phone).
 - [x] Done when: all five bullets. For bullet 2 the cover picker gained a "Miniatures" group (photos of the project's miniatures, note photos included).
 
+### 03b-1 review changes (agreed 2026-11-15)
+- **Miniature page** at `/workbench/kits/:kit/miniatures/:id`: a stage button (one miniature) with its history, rename, own scheme, remove (only while in the box), and only this miniature's notes and photos as a timeline by stage, with "Photo/Note". It replaces the small miniature panel. Example that motivated it: a 20-miniature Old World kit where the champion, musician and standard bearer each get their own detail photos.
+- **Breadcrumbs** on the kit and miniature screens: `Exodite box › Eldar dragon riders › Dragon rider #1`, every level a link except the current one. A miniature still called "#1" shows as "Eldar dragon riders #1".
+- **Cards open the miniature** (project and kit screens). On the kit screen a **Select** button switches the cards to selection mode for bulk actions (status); "shared note" for several miniatures is parked (99-later).
+- **One "Photo/Note" button** replaces Photo and Note in the kit's bottom bar; the editor starts with "Add photo". A photo-only note is fine. On the kit screen it writes on the kit (or on the one selected miniature in selection mode).
+- **Stage defaults:** miniature → its status; kit → the earliest status among its miniatures; project → the earliest among all its miniatures. Always changeable.
+- **Kit note chips** show the kit's own open notes only (miniature notes live on their page).
+- Later: rethink what the project and kit screens show (maybe merge them); for now only breadcrumbs.
+
+**Built (2026-11-15):** `MiniatureView` (route `miniature`, `/workbench/kits/:kitId/miniatures/:id`; `GET /project_miniatures/:id` now also returns `kit`, `project` and `available_schemes`), `MiniatureTimeline` (shared timeline), `PageHeader` `crumbs`, select mode on the kit screen (`MiniatureStrip` as links or as a selection), "Photo/Note" in the kit's bar (the Photo button and the miniature panel `MiniatureDialog` are gone), the note editor shows Photos first, stage defaults through `utils/stages.earliestStage`, kit chips filtered to the kit's own notes, note links to miniatures open their page. The old `?miniature=` preselection on the kit screen is gone (cards open the page instead).
+
 ### Phase 03b-2
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.

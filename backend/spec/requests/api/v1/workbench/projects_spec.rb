@@ -183,6 +183,20 @@ RSpec.describe "Painting projects, kits and miniatures API" do
       expect(json["data"]["history"]).to contain_exactly(a_hash_including("from_status" => "in_box", "to_status" => "primed"))
     end
 
+    it "shows a miniature with where it belongs and the schemes it could use" do
+      own = create(:scheme, account: account, catalog_item: outrider, name: "Champion")
+      create(:scheme, account: account, name: "Other model")
+      item.update!(scheme: own)
+
+      get "/api/v1/project_miniatures/#{ids.first}"
+
+      expect(json["data"]).to include(
+        "kit" => { "id" => item.id, "name" => "Outrider", "scheme" => { "id" => own.id, "name" => "Champion" } },
+        "project" => { "id" => project.id, "name" => project.name }
+      )
+      expect(json["data"]["available_schemes"].pluck("name")).to eq([ "Champion" ])
+    end
+
     it "refuses unknown statuses and empty selections" do
       post "/api/v1/project_miniatures/status", params: { ids: ids, status: "melted" }, as: :json
       expect(json["error"]["code"]).to eq("bad_request")

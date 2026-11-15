@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // Runs on Playwright's own stack (fresh reliquary_e2e database with the demo seed).
-// 03-workbench "Phase 03b-1", done when: a photo and a build note on the Sergeant
-// show on his card, in his panel, on the project's Notes and in Workbench → Notes,
-// and a misspelt search finds the note.
+// 03-workbench "Phase 03b-1" (and its review changes): a photo/note on the Sergeant's
+// own page shows in his timeline, on his card and on the project's Notes, and a
+// misspelt search finds it and opens his page.
 const EMAIL = process.env.E2E_EMAIL ?? 'demo@example.com'
 const PASSWORD = process.env.E2E_PASSWORD ?? 'reliquary-demo'
 
@@ -29,37 +29,35 @@ test('a build note with photos on the Sergeant, found everywhere and by a misspe
   const text = `${id}: bolter from the Terminator box, sprue 42`
   await signIn(page)
 
-  // The painting screen, with the Sergeant selected.
+  // Project › kit › the Sergeant's own page.
   await page.goto('/workbench')
   await page.getByText('Brass Legion starter').first().click()
   await page.locator('[data-test="kits"]').getByText('Cohort Pikeman').first().click()
-  const strip = page.getByRole('list', { name: 'Miniatures' })
-  await strip.locator('[data-test^="miniature-"]', { hasText: 'Sergeant' }).click()
+  await page
+    .getByRole('list', { name: 'Miniatures' })
+    .locator('[data-test^="miniature-"]', { hasText: 'Sergeant' })
+    .click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sergeant')
+  const crumbs = page.getByRole('navigation', { name: 'Where you are' })
+  await expect(crumbs).toContainText('Brass Legion starter')
+  await expect(crumbs).toContainText('Cohort Pikeman')
 
-  // A photo of the Sergeant, then a note with its own photo and the build stage.
-  await page.locator('[data-test="kit-photo-input"]').setInputFiles(photo('sergeant.jpg'))
-  await expect(page.getByText('Photo added to Sergeant')).toBeVisible()
-  await page.locator('[data-test="open-note"]').click()
+  // One "Photo/Note": a photo, the text and the build stage.
+  await page.locator('[data-test="miniature-add-note"]').click()
   const editor = page.locator('[data-test="note-editor"]')
-  await expect(editor.locator('[data-test="note-place"]')).toHaveText(
-    'For Sergeant · Cohort Pikeman',
-  )
+  await expect(editor.locator('[data-test="note-place"]')).toHaveText('For Sergeant')
+  await editor.locator('[data-test="photo-input"]').setInputFiles(photo('bolter.jpg'))
+  await expect(editor.locator('[data-test="note-photos"] img')).toHaveCount(1)
   await editor.locator('#note-body').fill(text)
   await editor.locator('#note-stage').click()
   await page.getByRole('option', { name: 'Assembled' }).click()
-  await editor.locator('[data-test="photo-input"]').setInputFiles(photo('bolter.jpg'))
-  await expect(editor.locator('[data-test="note-photos"] img')).toHaveCount(1)
   await editor.locator('[data-test="note-save"]').click()
   await expect(page.getByText('Note saved')).toBeVisible()
-  await expect(page.locator('[data-test="note-chips"]')).toContainText(id)
-
-  // His panel: the note under "Assembled".
-  await page.locator('[data-test="miniature-details"]').click()
   await expect(page.locator('[data-test="stage-assembled"]')).toContainText(text)
-  await page.keyboard.press('Escape')
 
-  // The project: his card shows a photo, and the note is listed with where it belongs.
-  await page.getByRole('link', { name: 'Back' }).click()
+  // The project (through the breadcrumbs): his card shows the photo, and the note is
+  // listed with where it belongs.
+  await crumbs.getByRole('link', { name: 'Brass Legion starter' }).click()
   const card = page.locator('[data-test="kits"] [data-test^="miniature-"]', { hasText: 'Sergeant' })
   await expect(card.locator('img')).toBeVisible()
   const projectNote = page.locator('[data-test="project-notes"] li', { hasText: id }).first()
@@ -71,8 +69,6 @@ test('a build note with photos on the Sergeant, found everywhere and by a misspe
   const found = page.locator('[data-test="note-list"] > li', { hasText: id })
   await expect(found).toBeVisible()
   await found.locator('[data-test="note-place-link"]').click()
-  await expect(page).toHaveURL(/workbench\/kits\/\d+\?miniature=\d+/)
-  await expect(
-    page.getByRole('list', { name: 'Miniatures' }).locator('[aria-pressed="true"]'),
-  ).toContainText('Sergeant')
+  await expect(page).toHaveURL(/workbench\/kits\/\d+\/miniatures\/\d+/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sergeant')
 })

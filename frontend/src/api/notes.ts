@@ -90,8 +90,8 @@ export function notePlaceParts(place: NotePlace): string[] {
   )
 }
 
-// The screen a note's place opens: the miniature selected on its kit, the kit, the
-// project, or the scheme part in the scheme editor.
+// The screen a note's place opens: the miniature's page, the kit, the project, or the
+// scheme part in the scheme editor.
 export function notePlaceRoute(note: Note): RouteLocationRaw {
   const { place } = note
   if (place.scheme_part) {
@@ -102,7 +102,7 @@ export function notePlaceRoute(note: Note): RouteLocationRaw {
     }
   }
   if (place.miniature && place.kit) {
-    return { name: 'kit', params: { id: place.kit.id }, query: { miniature: place.miniature.id } }
+    return { name: 'miniature', params: { kitId: place.kit.id, id: place.miniature.id } }
   }
   if (place.kit) return { name: 'kit', params: { id: place.kit.id } }
   return { name: 'project', params: { id: place.project!.id } }

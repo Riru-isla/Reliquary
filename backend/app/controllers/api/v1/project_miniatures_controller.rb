@@ -1,9 +1,16 @@
 module Api
   module V1
     class ProjectMiniaturesController < BaseController
+      # The miniature page: the miniature with its history, where it belongs (for the
+      # breadcrumbs) and the schemes it could use.
       def show
+        item = miniature.item
         render json: { data: Painting::MiniatureSerializer.call(miniature).merge(
-          history: miniature.status_changes.map { |change| change.slice(:from_status, :to_status, :changed_at) }
+          history: miniature.status_changes.map { |change| change.slice(:from_status, :to_status, :changed_at) },
+          kit: { id: item.id, name: item.catalog_item.name, scheme: ReferenceSerializer.call(item.scheme) },
+          project: ReferenceSerializer.call(item.project),
+          available_schemes: Current.account.schemes.kept.where(catalog_item_id: item.catalog_item_id).order(:name)
+                                    .map { |scheme| Painting::SchemeSerializer.summary(scheme) }
         ) }
       end
 

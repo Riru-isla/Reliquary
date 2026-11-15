@@ -165,6 +165,23 @@ function turnIntoRecipe() {
         {{ t('workbench.notes.for', { place: placeLabel }) }}
       </p>
       <div class="form-field">
+        <span>{{ t('workbench.notes.photos') }}</span>
+        <ul v-if="photos.length" class="list-reset note-editor__photos" data-test="note-photos">
+          <li v-for="photo in photos" :key="photo.id" class="note-editor__photo">
+            <img :src="photo.urls.thumb" alt="" />
+            <button
+              type="button"
+              class="note-editor__remove note-editor__remove--photo"
+              :aria-label="t('workbench.notes.removePhoto')"
+              @click="photos = photos.filter((p) => p.id !== photo.id)"
+            >
+              <X :size="12" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+        <div><PhotoUploadButton :loading="uploading" @selected="addPhoto" /></div>
+      </div>
+      <div class="form-field">
         <label for="note-body">{{ t('workbench.notes.body') }}</label>
         <Textarea
           v-model="body"
@@ -203,23 +220,6 @@ function turnIntoRecipe() {
           </li>
         </ul>
         <PaintPicker input-id="note-paint" @select="addPaint" />
-      </div>
-      <div class="form-field">
-        <span>{{ t('workbench.notes.photos') }}</span>
-        <ul v-if="photos.length" class="list-reset note-editor__photos" data-test="note-photos">
-          <li v-for="photo in photos" :key="photo.id" class="note-editor__photo">
-            <img :src="photo.urls.thumb" alt="" />
-            <button
-              type="button"
-              class="note-editor__remove note-editor__remove--photo"
-              :aria-label="t('workbench.notes.removePhoto')"
-              @click="photos = photos.filter((p) => p.id !== photo.id)"
-            >
-              <X :size="12" aria-hidden="true" />
-            </button>
-          </li>
-        </ul>
-        <div><PhotoUploadButton :loading="uploading" @selected="addPhoto" /></div>
       </div>
       <p v-if="!canSave" class="muted note-editor__hint">
         {{ t('workbench.notes.needsSomething') }}
