@@ -112,7 +112,7 @@ describe('StatusDialog', () => {
       global,
     })
 
-    expect(wrapper.get('[role="dialog"]').attributes('aria-label')).toBe('Status for 2 miniatures')
+    expect(wrapper.get('[role="dialog"]').attributes('aria-label')).toBe('Stage for 2 miniatures')
     await wrapper.get('[data-test="status-done"]').trigger('click')
     expect(wrapper.emitted('pick')).toEqual([['done']])
   })
@@ -133,7 +133,7 @@ describe('MiniatureTimeline', () => {
       'stage-primed',
       'stage-none',
     ])
-    expect(stages[0]!.findAll('img').map((img) => img.attributes('src'))).toEqual(['/t8.jpg'])
+    expect(stages[0]!.findAll('img').map((img) => img.attributes('src'))).toEqual(['/m8.jpg'])
     expect(stages[0]!.find('.status-badge').exists()).toBe(false) // the heading says the stage
     expect(stages[1]!.get('img').attributes('src')).toBe('/t9.jpg')
     expect(stages[2]!.text()).toContain('Loose')

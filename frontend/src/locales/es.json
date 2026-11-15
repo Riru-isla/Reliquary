@@ -541,7 +541,7 @@
       "clearSelection": "Limpiar",
       "selected": "{count} seleccionadas",
       "setStatus": "Cambiar estado",
-      "statusTitle": "Estado de {count} miniaturas | Estado de 1 miniatura | Estado de {count} miniaturas",
+      "statusTitle": "Fase de {count} miniaturas | Fase de 1 miniatura | Fase de {count} miniaturas",
       "statusChanged": "Estado actualizado",
       "photo": "Foto",
       "status": "Estado",
@@ -559,7 +559,15 @@
       "photoAddedTo": "Foto añadida a {name}",
       "photoNote": "Foto/Nota",
       "select": "Seleccionar",
-      "doneSelecting": "Hecho"
+      "doneSelecting": "Hecho",
+      "stage": "Fase",
+      "stageCount": "Fase ({count})",
+      "removeSelected": "Quitar",
+      "noteOneOnly": "Selecciona una miniatura para escribir en ella.",
+      "removeOnlyInBox": "Solo se pueden quitar miniaturas que siguen en la caja.",
+      "removeNotAll": "Para quitarlas todas, quita el kit del proyecto (menú ⋯).",
+      "removeSelectedConfirm": "¿Quitar 1 miniatura del kit? | ¿Quitar {count} miniaturas del kit?",
+      "removedSelected": "1 miniatura quitada | {count} miniaturas quitadas"
     },
     "mix": {
       "showAs": "Ver como",
@@ -704,7 +712,8 @@
         "title": "Aún no hay notas",
         "description": "Escribe notas desde un proyecto, un kit o una miniatura: decisiones de montaje, pruebas de pintura, fotos."
       },
-      "seeAll": "Ver las {count} notas"
+      "seeAll": "Ver las {count} notas",
+      "morePhotos": "+{count}"
     }
   },
   "attention": {

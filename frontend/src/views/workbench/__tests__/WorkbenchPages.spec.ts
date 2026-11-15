@@ -17,7 +17,7 @@ import {
   mountWithPlugins,
 } from '@/test/helpers'
 import { PAINT } from '@/views/paints/__tests__/fixtures'
-import { KIT, PROJECT, RECIPE, SCHEME, note, page } from './fixtures'
+import { KIT, PROJECT, RECIPE, SCHEME, miniature, note, page } from './fixtures'
 
 vi.mock('@/api/workbench', async (original) => {
   const actual = await original<typeof import('@/api/workbench')>()
@@ -396,6 +396,43 @@ describe('PaintingView', () => {
     expect(wrapper.text()).toContain('3 selected')
     await wrapper.get('[data-test="select-all"]').trigger('click')
     expect(wrapper.text()).toContain('0 selected')
+  })
+
+  it('acts on the selection: a note on one, the stage of several, removing some still in the box', async () => {
+    vi.mocked(api.removeMiniature).mockResolvedValue()
+    vi.mocked(api.getPaintingView).mockResolvedValue({
+      ...structuredClone(KIT),
+      miniatures: [miniature(1, 'done', 'Sergeant'), miniature(2), miniature(3)],
+    })
+    const { wrapper } = await mountKit()
+    const button = (test: string) => wrapper.get(`[data-test="${test}"]`)
+
+    await wrapper.get('[data-test="select-mode"]').trigger('click')
+    expect(button('open-status').attributes('disabled')).toBeDefined() // nothing selected yet
+    expect(button('remove-selected').attributes('disabled')).toBeDefined()
+
+    await button('miniature-2').trigger('click')
+    expect(button('open-note').attributes('disabled')).toBeUndefined()
+    expect(button('open-status').text()).toBe('Stage (1)')
+    expect(button('remove-selected').attributes('disabled')).toBeUndefined()
+
+    await button('miniature-1').trigger('click') // done: can't be removed; two: no note
+    expect(button('open-note').attributes('disabled')).toBeDefined()
+    expect(button('remove-selected').attributes('disabled')).toBeDefined()
+    await button('miniature-1').trigger('click')
+
+    await button('miniature-3').trigger('click')
+    await button('remove-selected').trigger('click')
+    expect(lastConfirm().message).toBe('Remove 2 miniatures from the kit?')
+    await lastConfirm().accept()
+    await flushPromises()
+    expect(api.removeMiniature).toHaveBeenCalledWith(2)
+    expect(api.removeMiniature).toHaveBeenCalledWith(3)
+    expect(wrapper.find('[data-test="remove-selected"]').exists()).toBe(false) // back to links
+
+    await wrapper.get('[data-test="select-mode"]').trigger('click')
+    await wrapper.get('[data-test="select-all"]').trigger('click') // every miniature: no
+    expect(button('remove-selected').attributes('disabled')).toBeDefined()
   })
 
   it('adds missing paints to the wishlist, saying what really happened', async () => {

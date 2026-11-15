@@ -6,7 +6,7 @@ import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
-import { Camera, CircleDot, Ellipsis, NotebookPen, ShoppingBag } from 'lucide-vue-next'
+import { Camera, CircleDot, Ellipsis, NotebookPen, ShoppingBag, Trash2 } from 'lucide-vue-next'
 import { listNotes, type Note, type NoteSubject } from '@/api/notes'
 import type { Paint } from '@/api/paints'
 import * as api from '@/api/workbench'
@@ -72,6 +72,46 @@ const miniatureLink = (miniature: { id: number }) => ({
   name: 'miniature',
   params: { kitId: props.id, id: miniature.id },
 })
+
+// Removing works on miniatures still in the box, and never on the whole kit (the
+// kit's own "Remove from project" does that).
+const canRemoveSelected = computed(
+  () =>
+    selecting.value &&
+    selected.value.length > 0 &&
+    selected.value.length < (kit.value?.miniatures.length ?? 0) &&
+    selected.value.every(
+      (id) => kit.value?.miniatures.find((m) => m.id === id)?.status === 'in_box',
+    ),
+)
+const removeHint = computed(() => {
+  if (!selected.value.length || canRemoveSelected.value) return ''
+  return selected.value.length === kit.value?.miniatures.length
+    ? t('workbench.kit.removeNotAll')
+    : t('workbench.kit.removeOnlyInBox')
+})
+
+function removeSelected() {
+  const ids = [...selected.value]
+  confirm.require({
+    message: t('workbench.kit.removeSelectedConfirm', { count: ids.length }, ids.length),
+    acceptLabel: t('common.delete'),
+    rejectLabel: t('common.cancel'),
+    acceptProps: { severity: 'danger' },
+    accept: async () => {
+      const done = await act(
+        async () => {
+          for (const id of ids) await api.removeMiniature(id)
+        },
+        t('workbench.kit.removedSelected', { count: ids.length }, ids.length),
+      )
+      if (done) {
+        selected.value = []
+        selecting.value = false
+      }
+    },
+  })
+}
 
 function toggleSelecting() {
   selecting.value = !selecting.value
@@ -380,23 +420,61 @@ onMounted(load)
     </section>
 
     <div class="painting__bar" data-test="quick-actions">
-      <Button
-        :label="t('workbench.kit.photoNote')"
-        severity="secondary"
-        size="large"
-        data-test="open-note"
-        @click="openNote(null)"
-      >
-        <template #icon><Camera :size="20" aria-hidden="true" /></template>
-      </Button>
-      <Button
-        :label="t('workbench.kit.status')"
-        size="large"
-        data-test="open-status"
-        @click="statusOpen = true"
-      >
-        <template #icon><CircleDot :size="20" aria-hidden="true" /></template>
-      </Button>
+      <template v-if="selecting">
+        <span v-tooltip.top="selected.length > 1 ? t('workbench.kit.noteOneOnly') : ''">
+          <Button
+            :label="t('workbench.kit.photoNote')"
+            :disabled="selected.length !== 1"
+            severity="secondary"
+            size="large"
+            data-test="open-note"
+            @click="openNote(null)"
+          >
+            <template #icon><Camera :size="20" aria-hidden="true" /></template>
+          </Button>
+        </span>
+        <Button
+          :label="t('workbench.kit.stageCount', { count: selected.length })"
+          :disabled="!selected.length"
+          size="large"
+          data-test="open-status"
+          @click="statusOpen = true"
+        >
+          <template #icon><CircleDot :size="20" aria-hidden="true" /></template>
+        </Button>
+        <span v-tooltip.top="removeHint">
+          <Button
+            :label="t('workbench.kit.removeSelected')"
+            :disabled="!canRemoveSelected"
+            severity="danger"
+            size="large"
+            outlined
+            data-test="remove-selected"
+            @click="removeSelected"
+          >
+            <template #icon><Trash2 :size="20" aria-hidden="true" /></template>
+          </Button>
+        </span>
+      </template>
+      <template v-else>
+        <Button
+          :label="t('workbench.kit.photoNote')"
+          severity="secondary"
+          size="large"
+          data-test="open-note"
+          @click="openNote(null)"
+        >
+          <template #icon><Camera :size="20" aria-hidden="true" /></template>
+        </Button>
+        <Button
+          :label="t('workbench.kit.stage')"
+          size="large"
+          data-test="open-status"
+          @click="statusOpen = true"
+        >
+          <template #icon><CircleDot :size="20" aria-hidden="true" /></template>
+        </Button>
+      </template>
     </div>
 
     <StatusDialog

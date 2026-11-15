@@ -209,7 +209,12 @@ describe('NoteList', () => {
         ],
         photos: [notePhoto(8)],
       }),
-      note(2, { stage: null, status: 'archived', body: null, photos: [notePhoto(9)] }),
+      note(2, {
+        stage: null,
+        status: 'archived',
+        body: null,
+        photos: [notePhoto(9), notePhoto(10), notePhoto(11)],
+      }),
     ]
     const { wrapper } = mountWithPlugins(NoteList, { props: { notes, showPlace: true } })
 
@@ -223,10 +228,12 @@ describe('NoteList', () => {
     )
     expect(first.text()).toContain('Head 45, plasma pistol and power fist')
     expect(first.text()).toContain('Agrax')
-    expect(first.get('img').attributes('src')).toBe('/t8.jpg')
+    expect(first.get('img').attributes('src')).toBe('/m8.jpg') // the first photo leads the tile
+    expect(first.find('[data-test="note-more-photos"]').exists()).toBe(false)
     const second = wrapper.get('[data-test="note-2"]')
     expect(second.classes()).toContain('note-list__note--archived')
     expect(second.text()).toContain('Archived')
+    expect(second.get('[data-test="note-more-photos"]').text()).toBe('+2')
 
     await second.get('[data-test="note-edit"]').trigger('click')
     expect(wrapper.emitted('edit')).toEqual([[notes[1]]])

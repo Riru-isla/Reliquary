@@ -541,7 +541,7 @@
       "clearSelection": "Clear",
       "selected": "{count} selected",
       "setStatus": "Set status",
-      "statusTitle": "Status for {count} miniatures | Status for 1 miniature | Status for {count} miniatures",
+      "statusTitle": "Stage for {count} miniatures | Stage for 1 miniature | Stage for {count} miniatures",
       "statusChanged": "Status updated",
       "photo": "Photo",
       "status": "Status",
@@ -559,7 +559,15 @@
       "photoAddedTo": "Photo added to {name}",
       "photoNote": "Photo/Note",
       "select": "Select",
-      "doneSelecting": "Done"
+      "doneSelecting": "Done",
+      "stage": "Stage",
+      "stageCount": "Stage ({count})",
+      "removeSelected": "Remove",
+      "noteOneOnly": "Select one miniature to write on it.",
+      "removeOnlyInBox": "Only miniatures still in the box can be removed.",
+      "removeNotAll": "To remove every miniature, remove the kit from the project (⋯ menu).",
+      "removeSelectedConfirm": "Remove 1 miniature from the kit? | Remove {count} miniatures from the kit?",
+      "removedSelected": "1 miniature removed | {count} miniatures removed"
     },
     "mix": {
       "showAs": "Show as",
@@ -704,7 +712,8 @@
         "title": "No notes yet",
         "description": "Write notes from a project, a kit or a miniature: build choices, paint trials, photos."
       },
-      "seeAll": "See all {count} notes"
+      "seeAll": "See all {count} notes",
+      "morePhotos": "+{count}"
     }
   },
   "attention": {

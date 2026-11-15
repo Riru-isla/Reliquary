@@ -5,17 +5,15 @@ import * as notesApi from '@/api/notes'
 import * as api from '@/api/workbench'
 import type { MiniatureDetail } from '@/api/workbench'
 import MiniatureView from '@/views/workbench/MiniatureView.vue'
-import { type ConfirmOptions, DialogStub, makeRouter, mountWithPlugins } from '@/test/helpers'
+import { DialogStub, mountWithPlugins } from '@/test/helpers'
 import { earliestStage, miniatureTitle } from '@/utils/stages'
-import { KIT, miniature, note, notePhoto, page } from './fixtures'
+import { miniature, note, notePhoto, page } from './fixtures'
 
 vi.mock('@/api/workbench', async (original) => ({
   ...(await original<typeof import('@/api/workbench')>()),
   getMiniature: vi.fn<(...args: unknown[]) => unknown>(),
   setMiniatureStatus: vi.fn<(...args: unknown[]) => unknown>(),
   updateMiniature: vi.fn<(...args: unknown[]) => unknown>(),
-  removeMiniature: vi.fn<(...args: unknown[]) => unknown>(),
-  getPaintingView: vi.fn<(...args: unknown[]) => unknown>(),
 }))
 vi.mock('@/api/notes', async (original) => ({
   ...(await original<typeof import('@/api/notes')>()),
@@ -23,8 +21,6 @@ vi.mock('@/api/notes', async (original) => ({
 }))
 const toastAdd = vi.fn<(message: { severity: string; summary: string }) => void>()
 vi.mock('primevue/usetoast', () => ({ useToast: () => ({ add: toastAdd }) }))
-const confirmRequire = vi.fn<(options: ConfirmOptions) => void>()
-vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
 
 const global = { stubs: { Dialog: DialogStub } }
 
@@ -73,7 +69,6 @@ describe('MiniatureView', () => {
     const timeline = wrapper.get('[data-test="miniature-timeline"]')
     expect(timeline.text()).toContain('Head 45')
     expect(timeline.get('[data-test="stage-primed"] img').attributes('src')).toBe('/t9.jpg')
-    expect(wrapper.find('[data-test="remove-miniature"]').exists()).toBe(false) // not in the box
   })
 
   it('changes the stage of this one miniature', async () => {
@@ -145,36 +140,11 @@ describe('MiniatureView', () => {
     editor.vm.$emit('deleted', 1)
   })
 
-  it('removes a miniature still in the box, back to its kit, or to the project when the kit went too', async () => {
+  it('has no remove button (removing is done from the kit selection)', async () => {
     vi.mocked(api.getMiniature).mockResolvedValue(detail({ status: 'in_box', name: 'Champion' }))
-    vi.mocked(api.removeMiniature).mockResolvedValue()
-    vi.mocked(api.getPaintingView)
-      .mockResolvedValueOnce(structuredClone(KIT))
-      .mockRejectedValueOnce(new ApiError(404, 'not_found', ''))
-    const router = makeRouter()
-    await router.push('/workbench/kits/20/miniatures/2')
-    const { wrapper } = mountWithPlugins(MiniatureView, {
-      props: { kitId: '20', id: '2' },
-      global,
-      router,
-    })
-    await flushPromises()
+    const { wrapper } = await mountPage()
     expect(wrapper.get('h1').text()).toBe('Champion')
-
-    await wrapper.get('[data-test="remove-miniature"]').trigger('click')
-    expect(confirmRequire.mock.calls.at(-1)![0].message).toContain('Remove Champion?')
-    await confirmRequire.mock.calls.at(-1)![0].accept()
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/workbench/kits/20'))
-
-    await router.push('/workbench/kits/20/miniatures/2')
-    await confirmRequire.mock.calls.at(-1)![0].accept()
-    await vi.waitFor(() =>
-      expect(router.currentRoute.value.fullPath).toBe('/workbench/projects/30'),
-    )
-
-    vi.mocked(api.removeMiniature).mockRejectedValue(new Error('down'))
-    await confirmRequire.mock.calls.at(-1)![0].accept()
-    expect(toastAdd).toHaveBeenLastCalledWith(expect.objectContaining({ severity: 'error' }))
+    expect(wrapper.find('[data-test="remove-miniature"]').exists()).toBe(false)
   })
 
   it('says when the miniature cannot be loaded', async () => {

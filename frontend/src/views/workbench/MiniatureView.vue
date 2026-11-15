@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
-import { useConfirm } from 'primevue/useconfirm'
 import { Camera, Check, ChevronDown } from 'lucide-vue-next'
 import { listNotes, type Note } from '@/api/notes'
 import * as api from '@/api/workbench'
@@ -19,13 +17,12 @@ import { formatDate } from '@/i18n/format'
 import { miniatureTitle } from '@/utils/stages'
 
 // One miniature (03-workbench, "03b-1 review changes"): Project › Kit › Miniature.
-// Its stage (with history), name and scheme, and only its own notes and photos as a
+// Its stage (with history), name and scheme (removing it is done from the kit's
+// selection), and only its own notes and photos as a
 // timeline by stage, e.g. the champion's detail photos in a 20-miniature kit.
 const props = defineProps<{ kitId: string; id: string }>()
 
 const { t, locale } = useI18n()
-const router = useRouter()
-const confirm = useConfirm()
 const notify = useNotify()
 
 // 0 = "same as the kit" (the Select shows nothing for a null value).
@@ -120,31 +117,6 @@ async function saveDetails() {
   } finally {
     saving.value = false
   }
-}
-
-function remove() {
-  confirm.require({
-    message: t('workbench.miniature.removeConfirm', { name: title.value }),
-    acceptLabel: t('common.delete'),
-    rejectLabel: t('common.cancel'),
-    acceptProps: { severity: 'danger' },
-    accept: async () => {
-      const projectId = miniature.value!.project.id
-      try {
-        await api.removeMiniature(Number(props.id))
-        notify.success(t('workbench.miniature.removed'))
-        // The last miniature takes its kit with it: then go back to the project.
-        try {
-          await api.getPaintingView(Number(props.kitId))
-          await router.replace({ name: 'kit', params: { id: props.kitId } })
-        } catch {
-          await router.replace({ name: 'project', params: { id: projectId } })
-        }
-      } catch (error) {
-        notify.error(error)
-      }
-    },
-  })
 }
 
 function openNote(note: Note | null) {
@@ -245,14 +217,6 @@ onMounted(() => {
         />
       </div>
       <div class="form-actions">
-        <Button
-          v-if="miniature.status === 'in_box'"
-          :label="t('workbench.miniature.remove')"
-          severity="danger"
-          text
-          data-test="remove-miniature"
-          @click="remove"
-        />
         <Button
           type="submit"
           :label="t('common.save')"

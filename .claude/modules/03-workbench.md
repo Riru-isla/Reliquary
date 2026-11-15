@@ -360,5 +360,7 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 
 **Built (2026-11-15):** `MiniatureView` (route `miniature`, `/workbench/kits/:kitId/miniatures/:id`; `GET /project_miniatures/:id` now also returns `kit`, `project` and `available_schemes`), `MiniatureTimeline` (shared timeline), `PageHeader` `crumbs`, select mode on the kit screen (`MiniatureStrip` as links or as a selection), "Photo/Note" in the kit's bar (the Photo button and the miniature panel `MiniatureDialog` are gone), the note editor shows Photos first, stage defaults through `utils/stages.earliestStage`, kit chips filtered to the kit's own notes, note links to miniatures open their page. The old `?miniature=` preselection on the kit screen is gone (cards open the page instead).
 
+**Second round (2026-11-15):** notes are tiles in a grid (one column on phones, ~15rem tiles on desktop), led by their first photo with "+N" for more, long text shortened (the editor shows it all). The miniature page has no "Remove" button anymore (the user has another idea for that spot); removing is done from the kit's selection. In selection mode the kit's bottom bar becomes Photo/Note (exactly one selected), Stage (n) and Remove (only miniatures still in the box, never all of them; hints explain why when disabled). "Status" reads "Stage" on the kit screen too.
+
 ### Phase 03b-2
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.
