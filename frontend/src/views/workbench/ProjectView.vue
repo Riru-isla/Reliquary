@@ -21,6 +21,7 @@ import ModelThumb from '@/components/collection/ModelThumb.vue'
 import PhotoUploadButton from '@/components/collection/PhotoUploadButton.vue'
 import AddKitDialog, { type KitInput } from '@/components/workbench/AddKitDialog.vue'
 import MiniatureStrip from '@/components/workbench/MiniatureStrip.vue'
+import CoverDialog from '@/components/workbench/CoverDialog.vue'
 import { useNotify } from '@/composables/useNotify'
 import { formatDate } from '@/i18n/format'
 import { fromIsoDate } from '@/utils/dates'
@@ -41,6 +42,25 @@ const adding = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
 const statusMenu = ref<InstanceType<typeof Menu> | null>(null)
+const choosingCover = ref(false)
+const savingCover = ref(false)
+
+// The cover: one of the suggested photos, a new one, or back to automatic.
+async function saveCover(action: () => Promise<number | null>) {
+  savingCover.value = true
+  try {
+    project.value = await api.updateProject(Number(props.id), { cover_photo_id: await action() })
+    choosingCover.value = false
+    notify.success(t('workbench.cover.changed'))
+  } catch (error) {
+    notify.error(error)
+  } finally {
+    savingCover.value = false
+  }
+}
+const chooseCover = (photoId: number | null) => saveCover(async () => photoId)
+const uploadCover = (file: File) =>
+  saveCover(async () => (await uploadPhoto('Project', Number(props.id), file)).id)
 
 const statusItems = computed(() =>
   PROJECT_STATUSES.map((status) => ({
@@ -183,47 +203,59 @@ onMounted(load)
   <p v-if="loadError" class="section muted" role="alert">{{ notify.errorText(loadError) }}</p>
 
   <template v-if="project">
-    <section class="section">
-      <div class="project__status">
-        <Button
-          :class="['project__status-button', `project__status-button--${project.status}`]"
-          :aria-label="
-            t('workbench.project.changeStatus', {
-              status: t(`workbench.projectStatus.${project.status}`),
-            })
-          "
-          aria-haspopup="menu"
-          size="small"
-          outlined
-          data-test="status-button"
-          @click="statusMenu?.toggle($event)"
-        >
-          <span>{{ t(`workbench.projectStatus.${project.status}`) }}</span>
-          <ChevronDown :size="14" aria-hidden="true" />
-        </Button>
-        <Menu ref="statusMenu" :model="statusItems" popup data-test="status-menu">
-          <template #item="{ item, props: itemProps }">
-            <a v-bind="itemProps.action" :data-test="`status-${item.key}`">
-              <Check
-                :size="14"
-                aria-hidden="true"
-                :class="{ 'project__status-check--hidden': !item.current }"
-              />
-              <span>{{ item.label }}</span>
-            </a>
-          </template>
-        </Menu>
-        <span class="muted" data-test="progress">
-          {{
-            t('workbench.progress', { done: project.done_count, total: project.miniatures_count })
-          }}
-        </span>
-        <span v-if="dateLine" class="muted project__date" data-test="date-line">{{
-          dateLine
-        }}</span>
+    <section class="section project__summary">
+      <button
+        type="button"
+        class="project__cover"
+        :aria-label="t('workbench.cover.change')"
+        data-test="change-cover"
+        @click="choosingCover = true"
+      >
+        <ModelThumb :src="project.cover_url" :size="112" />
+        <span class="project__cover-label">{{ t('workbench.cover.change') }}</span>
+      </button>
+      <div class="project__summary-text">
+        <div class="project__status">
+          <Button
+            :class="['project__status-button', `project__status-button--${project.status}`]"
+            :aria-label="
+              t('workbench.project.changeStatus', {
+                status: t(`workbench.projectStatus.${project.status}`),
+              })
+            "
+            aria-haspopup="menu"
+            size="small"
+            outlined
+            data-test="status-button"
+            @click="statusMenu?.toggle($event)"
+          >
+            <span>{{ t(`workbench.projectStatus.${project.status}`) }}</span>
+            <ChevronDown :size="14" aria-hidden="true" />
+          </Button>
+          <Menu ref="statusMenu" :model="statusItems" popup data-test="status-menu">
+            <template #item="{ item, props: itemProps }">
+              <a v-bind="itemProps.action" :data-test="`status-${item.key}`">
+                <Check
+                  :size="14"
+                  aria-hidden="true"
+                  :class="{ 'project__status-check--hidden': !item.current }"
+                />
+                <span>{{ item.label }}</span>
+              </a>
+            </template>
+          </Menu>
+          <span class="muted" data-test="progress">
+            {{
+              t('workbench.progress', { done: project.done_count, total: project.miniatures_count })
+            }}
+          </span>
+          <span v-if="dateLine" class="muted project__date" data-test="date-line">{{
+            dateLine
+          }}</span>
+        </div>
+        <ProgressBar :value="percent" :show-value="false" class="project__progress" />
+        <p v-if="project.notes" class="project__notes">{{ project.notes }}</p>
       </div>
-      <ProgressBar :value="percent" :show-value="false" class="project__progress" />
-      <p v-if="project.notes" class="project__notes">{{ project.notes }}</p>
     </section>
 
     <section class="section">
@@ -289,10 +321,55 @@ onMounted(load)
     </section>
 
     <AddKitDialog v-model:visible="adding" :saving="saving" @submit="addKit" />
+    <CoverDialog
+      v-model:visible="choosingCover"
+      :project-id="project.id"
+      :current-id="project.cover_photo_id"
+      :saving="savingCover"
+      @choose="chooseCover"
+      @upload="uploadCover"
+    />
   </template>
 </template>
 
 <style scoped>
+.project__summary {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.project__summary-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.project__cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  color: var(--app-text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.project__cover:hover,
+.project__cover:focus-visible {
+  color: var(--app-text);
+}
+
+.project__cover :deep(.model-thumb) {
+  border-radius: 0.5rem;
+}
+
 .project__status {
   display: flex;
   flex-wrap: wrap;

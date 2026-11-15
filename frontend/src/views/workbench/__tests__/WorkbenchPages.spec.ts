@@ -74,6 +74,39 @@ describe('ProjectView', () => {
     expect(minis[1]!.attributes('href')).toBe('/workbench/kits/20?miniature=102')
   })
 
+  it('changes the cover: a suggested photo, a new one, or back to automatic', async () => {
+    vi.mocked(api.getCoverOptions).mockResolvedValue([])
+    vi.mocked(api.updateProject)
+      .mockResolvedValueOnce({ ...PROJECT, cover_photo_id: 4, cover_url: '/t4.jpg' })
+      .mockResolvedValueOnce({ ...PROJECT, cover_photo_id: 77, cover_url: '/t77.jpg' })
+      .mockRejectedValueOnce(new Error('down'))
+    vi.mocked(collectionApi.uploadPhoto).mockResolvedValue({ id: 77 } as never)
+    const { wrapper } = mountWithPlugins(ProjectView, { props: { id: '30' }, global })
+    await flushPromises()
+
+    await wrapper.get('[data-test="change-cover"]').trigger('click')
+    await flushPromises()
+    const dialog = () => wrapper.getComponent({ name: 'CoverDialog' })
+    expect(dialog().props('visible')).toBe(true)
+    dialog().vm.$emit('choose', 4)
+    await flushPromises()
+    expect(api.updateProject).toHaveBeenLastCalledWith(30, { cover_photo_id: 4 })
+    expect(wrapper.get('[data-test="change-cover"] img').attributes('src')).toBe('/t4.jpg')
+    expect(dialog().props('visible')).toBe(false)
+
+    const file = new File(['x'], 'cover.jpg')
+    dialog().vm.$emit('upload', file)
+    await flushPromises()
+    expect(collectionApi.uploadPhoto).toHaveBeenLastCalledWith('Project', 30, file)
+    expect(api.updateProject).toHaveBeenLastCalledWith(30, { cover_photo_id: 77 })
+
+    await wrapper.get('[data-test="change-cover"]').trigger('click')
+    dialog().vm.$emit('choose', null)
+    await flushPromises()
+    expect(api.updateProject).toHaveBeenLastCalledWith(30, { cover_photo_id: null })
+    expect(dialog().props('visible')).toBe(true) // failed: still open to try again
+  })
+
   it('changes the status right from the project screen', async () => {
     vi.mocked(api.getProject).mockResolvedValue({ ...PROJECT, status: 'planned' })
     vi.mocked(api.updateProject)

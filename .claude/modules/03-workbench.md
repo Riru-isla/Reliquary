@@ -287,5 +287,10 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 - API: `GET /painting_projects/:id` items now include `miniatures: [{ id, name, status, thumbnail_url }]`.
 - Next, after the user adds real photos of models and boxes: look at the screen again (ideas on the table: two columns on desktop, a cover header, recent activity).
 
+**Project cover picker (agreed and built 2026-11-15):**
+- The project screen shows the cover at the top left with "Change cover". The dialog suggests photos grouped as This project / Kits / Models / Boxes (each photo once, first place found), marks the current one, offers "Add photo" (uploads to the project and makes it the cover) and "Automatic (a model's photo)" to clear the choice.
+- Boxes are found through the project's models (any kept box containing one of them), since a project keeps no link to the box it started from.
+- API: `GET /painting_projects/:id/cover_options` → `[{ source, source_name, photo }]` (`Painting::CoverOptions`); `cover_photo_id` may be any photo of the account, or `null` for automatic.
+
 ### Phase 03b
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.

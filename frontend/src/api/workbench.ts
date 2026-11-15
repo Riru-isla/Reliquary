@@ -175,6 +175,16 @@ export const createProject = (painting_project: ProjectInput, fromProductId?: nu
       body: { painting_project, from_product_id: fromProductId ?? undefined },
     }),
   )
+// Photos that could be the project's cover, from the project, its kits, its models
+// and the boxes containing them (03-workbench, "Project cover photo").
+export interface CoverOption {
+  source: 'project' | 'kit' | 'model' | 'box'
+  source_name: string
+  photo: Photo
+}
+export const getCoverOptions = (id: number) =>
+  data(apiRequest<{ data: CoverOption[] }>(`/painting_projects/${id}/cover_options`))
+
 export const updateProject = (id: number, painting_project: ProjectInput) =>
   data(
     apiRequest<{ data: ProjectDetail }>(`/painting_projects/${id}`, {

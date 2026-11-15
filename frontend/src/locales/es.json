@@ -635,6 +635,20 @@
       "deleted": "Receta eliminada",
       "noSteps": "Aún no hay pasos.",
       "stepsCount": "sin pasos | 1 paso | {count} pasos"
+    },
+    "cover": {
+      "title": "Elige una portada",
+      "change": "Cambiar portada",
+      "changed": "Portada actualizada",
+      "automatic": "Automática (la foto de un modelo)",
+      "empty": "Aún no hay fotos para elegir. Haz una, o añade fotos a los kits, modelos o cajas.",
+      "useThis": "Usar esta foto de {name} como portada",
+      "sources": {
+        "project": "Este proyecto",
+        "kit": "Kits",
+        "model": "Modelos",
+        "box": "Cajas"
+      }
     }
   },
   "attention": {

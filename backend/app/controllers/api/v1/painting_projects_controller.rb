@@ -14,6 +14,11 @@ module Api
         render_data(project, Painting::ProjectDetailSerializer)
       end
 
+      # GET /painting_projects/:id/cover_options: photos that could be the cover.
+      def cover_options
+        render json: { data: Painting::CoverOptions.new(project).call }
+      end
+
       # POST /painting_projects { painting_project: {...}, from_product_id }: with a box,
       # its contents become the kits ("start a project from a box"); no link to the box is kept.
       def create

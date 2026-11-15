@@ -35,6 +35,7 @@ Rails.application.routes.draw do
       # 03 Workbench
       resources :painting_projects, except: %i[new edit] do
         post :items, on: :member, action: :add_items
+        get :cover_options, on: :member
       end
       resources :project_items, only: %i[show update destroy] do
         post :miniatures, on: :member, action: :add_miniatures

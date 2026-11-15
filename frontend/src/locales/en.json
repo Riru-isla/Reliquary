@@ -635,6 +635,20 @@
       "deleted": "Recipe deleted",
       "noSteps": "No steps yet.",
       "stepsCount": "no steps | 1 step | {count} steps"
+    },
+    "cover": {
+      "title": "Choose a cover",
+      "change": "Change cover",
+      "changed": "Cover updated",
+      "automatic": "Automatic (a model's photo)",
+      "empty": "No photos to choose from yet. Take one, or add photos to the kits, models or boxes.",
+      "useThis": "Use this photo of {name} as the cover",
+      "sources": {
+        "project": "This project",
+        "kit": "Kits",
+        "model": "Models",
+        "box": "Boxes"
+      }
     }
   },
   "attention": {
