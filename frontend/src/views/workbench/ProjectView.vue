@@ -355,12 +355,22 @@ onMounted(load)
   gap: 0.5rem;
 }
 
+/* Only the photo and text open the kit, not the whole row (clicks around the row
+   kept opening it by mistake). */
 .project__kit-head {
-  display: flex;
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 0.75rem;
+  max-width: 100%;
   color: inherit;
   text-decoration: none;
+  border-radius: 0.5rem;
+}
+
+.project__kit-head:hover .project__kit-name,
+.project__kit-head:focus-visible .project__kit-name {
+  text-decoration: underline;
 }
 
 .project__kit-text {
