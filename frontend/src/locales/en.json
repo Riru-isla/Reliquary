@@ -493,7 +493,10 @@
       "kitSummary": "×{count} · {summary}",
       "allDone": "all done",
       "changeStatus": "Change the project's status ({status})",
-      "statusChanged": "Project marked as {status}"
+      "statusChanged": "Project marked as {status}",
+      "edit": "Edit project",
+      "delete": "Delete project",
+      "menu": "Project actions"
     },
     "projectForm": {
       "newTitle": "New project",
@@ -567,7 +570,10 @@
       "removeOnlyInBox": "Only miniatures still in the box can be removed.",
       "removeNotAll": "To remove every miniature, remove the kit from the project (⋯ menu).",
       "removeSelectedConfirm": "Remove 1 miniature from the kit? | Remove {count} miniatures from the kit?",
-      "removedSelected": "1 miniature removed | {count} miniatures removed"
+      "removedSelected": "1 miniature removed | {count} miniatures removed",
+      "editKit": "Edit kit",
+      "name": "Name",
+      "nameHint": "Optional. Leave it empty to use the model's name ({model}). The model in your collection keeps its name."
     },
     "mix": {
       "showAs": "Show as",

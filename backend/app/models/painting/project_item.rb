@@ -14,12 +14,18 @@ module Painting
     has_many :miniatures, -> { order(:position, :id) }, class_name: "Painting::Miniature",
                                                         inverse_of: :item, dependent: :destroy
 
+    normalizes :name, with: ->(name) { name.squish.presence }
     validates :quantity, numericality: { only_integer: true, greater_than: 0 }
     validates_same_account :project, :catalog_item, :scheme
     validate :scheme_is_for_this_model
 
     before_validation { self.account ||= project&.account }
     after_create { add_miniatures!(quantity, update_quantity: false) }
+
+    # Its own name ("Command group"), or its model's.
+    def display_name
+      name || catalog_item.name
+    end
 
     # Adds miniatures named "#n" after the existing ones.
     def add_miniatures!(count, update_quantity: true)

@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
@@ -60,8 +62,8 @@ const noteSubject = computed<NoteSubject>(() =>
 )
 const notePlace = computed(() =>
   selectedMiniature.value && kit.value
-    ? miniatureTitle(selectedMiniature.value.name, kit.value.catalog_item.name)
-    : (kit.value?.catalog_item.name ?? ''),
+    ? miniatureTitle(selectedMiniature.value.name, kit.value.name)
+    : (kit.value?.name ?? ''),
 )
 const noteStage = computed(() =>
   selectedMiniature.value
@@ -169,6 +171,7 @@ const statusTargets = computed(() =>
     : (kit.value?.miniatures.map((m) => m.id) ?? []),
 )
 const menuItems = computed(() => [
+  { label: t('workbench.kit.editKit'), command: () => openEditKit() },
   ...(kit.value?.scheme
     ? [{ label: t('workbench.kit.editScheme'), command: () => openSchemeEditor() }]
     : []),
@@ -177,6 +180,21 @@ const menuItems = computed(() => [
     ? [{ label: t('workbench.kit.removeKit'), command: () => removeKit() }]
     : []),
 ])
+
+// "Edit kit": its own name, or back to the model's.
+const editingKit = ref(false)
+const kitName = ref('')
+
+function openEditKit() {
+  kitName.value = kit.value?.own_name ?? ''
+  editingKit.value = true
+}
+
+async function saveKit() {
+  if (await act(() => api.renameKit(Number(props.id), kitName.value.trim() || null))) {
+    editingKit.value = false
+  }
+}
 
 function toggle(partId: number) {
   expanded.value = expanded.value.includes(partId)
@@ -247,7 +265,7 @@ function addMiniatures() {
 
 function removeKit() {
   confirm.require({
-    message: t('workbench.kit.removeKitConfirm', { name: kit.value!.catalog_item.name }),
+    message: t('workbench.kit.removeKitConfirm', { name: kit.value!.name }),
     acceptLabel: t('common.delete'),
     rejectLabel: t('common.cancel'),
     acceptProps: { severity: 'danger' },
@@ -280,7 +298,7 @@ onMounted(load)
 
 <template>
   <PageHeader
-    :title="kit?.catalog_item.name ?? ''"
+    :title="kit?.name ?? ''"
     :crumbs="
       kit
         ? [{ label: kit.project.name, to: { name: 'project', params: { id: kit.project.id } } }]
@@ -396,7 +414,7 @@ onMounted(load)
         v-for="(photo, index) in root?.photos ?? []"
         :key="photo.id"
         :src="photo.urls.medium"
-        :alt="kit.catalog_item.name"
+        :alt="kit.name"
         :pins="rootPins(index)"
         @select="toggle"
       />
@@ -477,6 +495,37 @@ onMounted(load)
       </template>
     </div>
 
+    <Dialog
+      v-model:visible="editingKit"
+      :header="t('workbench.kit.editKit')"
+      modal
+      :style="{ width: '26rem' }"
+    >
+      <form class="form painting__kit-form" data-test="kit-form" @submit.prevent="saveKit">
+        <div class="form-field">
+          <label for="kit-name">{{ t('workbench.kit.name') }}</label>
+          <InputText
+            v-model="kitName"
+            id="kit-name"
+            :placeholder="kit.catalog_item.name"
+            autocomplete="off"
+            fluid
+          />
+          <span class="form-field__hint">{{
+            t('workbench.kit.nameHint', { model: kit.catalog_item.name })
+          }}</span>
+        </div>
+        <div class="form-actions">
+          <Button
+            :label="t('common.cancel')"
+            severity="secondary"
+            text
+            @click="editingKit = false"
+          />
+          <Button type="submit" :label="t('common.save')" :loading="saving" />
+        </div>
+      </form>
+    </Dialog>
     <StatusDialog
       v-model:visible="statusOpen"
       :count="statusTargets.length"
@@ -523,6 +572,10 @@ onMounted(load)
 
 .painting__strip-header .section__title {
   flex: 1;
+}
+
+.painting__kit-form {
+  padding: 0;
 }
 
 .painting__notes {

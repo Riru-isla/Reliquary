@@ -493,7 +493,10 @@
       "kitSummary": "×{count} · {summary}",
       "allDone": "todo terminado",
       "changeStatus": "Cambiar el estado del proyecto ({status})",
-      "statusChanged": "Proyecto marcado como {status}"
+      "statusChanged": "Proyecto marcado como {status}",
+      "edit": "Editar proyecto",
+      "delete": "Borrar proyecto",
+      "menu": "Acciones del proyecto"
     },
     "projectForm": {
       "newTitle": "Nuevo proyecto",
@@ -567,7 +570,10 @@
       "removeOnlyInBox": "Solo se pueden quitar miniaturas que siguen en la caja.",
       "removeNotAll": "Para quitarlas todas, quita el kit del proyecto (menú ⋯).",
       "removeSelectedConfirm": "¿Quitar 1 miniatura del kit? | ¿Quitar {count} miniaturas del kit?",
-      "removedSelected": "1 miniatura quitada | {count} miniaturas quitadas"
+      "removedSelected": "1 miniatura quitada | {count} miniaturas quitadas",
+      "editKit": "Editar kit",
+      "name": "Nombre",
+      "nameHint": "Opcional. Déjalo vacío para usar el nombre del modelo ({model}). El modelo de tu colección conserva su nombre."
     },
     "mix": {
       "showAs": "Ver como",

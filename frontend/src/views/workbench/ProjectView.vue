@@ -6,7 +6,7 @@ import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import ProgressBar from 'primevue/progressbar'
 import { useConfirm } from 'primevue/useconfirm'
-import { Check, ChevronDown, Pencil, Plus, Star, Trash2 } from 'lucide-vue-next'
+import { Check, ChevronDown, Ellipsis, Plus, Star } from 'lucide-vue-next'
 import { uploadPhoto } from '@/api/collection'
 import * as api from '@/api/workbench'
 import {
@@ -46,6 +46,14 @@ const adding = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
 const statusMenu = ref<InstanceType<typeof Menu> | null>(null)
+const projectMenu = ref<InstanceType<typeof Menu> | null>(null)
+const projectMenuItems = computed(() => [
+  {
+    label: t('workbench.project.edit'),
+    command: () => router.push({ name: 'project-edit', params: { id: props.id } }),
+  },
+  { label: t('workbench.project.delete'), command: () => deleteProject() },
+])
 const choosingCover = ref(false)
 // Every note in the project (on it, its kits and miniatures), newest first (03b-1).
 const notes = ref<Note[]>([])
@@ -216,23 +224,15 @@ onMounted(() => {
   <PageHeader :title="project?.name ?? ''" :back-to="{ name: 'workbench' }">
     <template v-if="project" #actions>
       <Button
-        :aria-label="t('common.edit')"
+        :aria-label="t('workbench.project.menu')"
         severity="secondary"
         text
-        data-test="edit"
-        @click="router.push({ name: 'project-edit', params: { id } })"
+        data-test="project-menu"
+        @click="(event: Event) => projectMenu?.toggle(event)"
       >
-        <Pencil :size="18" aria-hidden="true" />
+        <Ellipsis :size="20" aria-hidden="true" />
       </Button>
-      <Button
-        :aria-label="t('common.delete')"
-        severity="danger"
-        text
-        data-test="delete"
-        @click="deleteProject"
-      >
-        <Trash2 :size="18" aria-hidden="true" />
-      </Button>
+      <Menu ref="projectMenu" :model="projectMenuItems" popup />
     </template>
   </PageHeader>
 
@@ -316,7 +316,7 @@ onMounted(() => {
           <RouterLink :to="{ name: 'kit', params: { id: item.id } }" class="project__kit-head">
             <ModelThumb :src="item.thumbnail_url" :size="56" />
             <span class="project__kit-text">
-              <span class="project__kit-name">{{ item.catalog_item.name }}</span>
+              <span class="project__kit-name">{{ item.name }}</span>
               <span class="muted project__kit-summary">{{ kitSummary(item) }}</span>
               <span v-if="item.scheme" class="muted project__kit-scheme">{{
                 item.scheme.name

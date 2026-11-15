@@ -27,6 +27,8 @@ export interface ProjectSummary {
 export interface ProjectItem {
   id: number
   project_id: number
+  name: string // its own name, or its model's
+  own_name: string | null
   catalog_item: Reference
   quantity: number
   scheme: Reference | null
@@ -213,6 +215,14 @@ export const addKits = (
 // Kits and miniatures
 export const getPaintingView = (itemId: number) =>
   data(apiRequest<{ data: PaintingView }>(`/project_items/${itemId}`))
+// A kit's own name ("Command group"); null goes back to the model's name.
+export const renameKit = (itemId: number, name: string | null) =>
+  data(
+    apiRequest<{ data: ProjectItem }>(`/project_items/${itemId}`, {
+      method: 'PATCH',
+      body: { project_item: { name } },
+    }),
+  )
 export const setKitScheme = (itemId: number, schemeId: number | null) =>
   data(
     apiRequest<{ data: ProjectItem }>(`/project_items/${itemId}`, {

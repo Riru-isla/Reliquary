@@ -6,6 +6,8 @@ module Painting
       {
         id: item.id,
         project_id: item.painting_project_id,
+        name: item.display_name,
+        own_name: item.name,
         catalog_item: ReferenceSerializer.call(item.catalog_item),
         quantity: item.quantity,
         scheme: ReferenceSerializer.call(item.scheme),

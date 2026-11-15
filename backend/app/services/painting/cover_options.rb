@@ -25,7 +25,7 @@ module Painting
 
     private
       def label(record)
-        record.is_a?(ProjectItem) ? record.catalog_item.name : record.name
+        record.is_a?(ProjectItem) ? record.display_name : record.name
       end
 
       def sources

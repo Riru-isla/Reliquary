@@ -8,7 +8,7 @@ module Api
 
       # { scheme_id, position }: pick the kit's scheme (made for this model).
       def update
-        attributes = params.expect(project_item: [ :scheme_id, :position ])
+        attributes = params.expect(project_item: [ :name, :scheme_id, :position ])
         if attributes.key?(:scheme_id)
           attributes[:scheme] = attributes[:scheme_id].present? ? Current.account.schemes.kept.find(attributes[:scheme_id]) : nil
           attributes.delete(:scheme_id)

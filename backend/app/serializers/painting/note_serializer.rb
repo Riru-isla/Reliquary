@@ -46,7 +46,7 @@ module Painting
       end
       {
         project: note.project && { id: note.project.id, name: note.project.name },
-        kit: kit && { id: kit.id, name: kit.catalog_item.name },
+        kit: kit && { id: kit.id, name: kit.display_name },
         miniature: subject.is_a?(Painting::Miniature) ? { id: subject.id, name: subject.name } : nil,
         scheme_part: if subject.is_a?(Painting::SchemePart)
                        { id: subject.id, name: subject.name, scheme_id: subject.scheme_id, scheme_name: subject.scheme.name }

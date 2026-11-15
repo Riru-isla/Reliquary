@@ -139,6 +139,8 @@ export const miniature = (
 export const KIT: PaintingView = {
   id: 20,
   project_id: 30,
+  name: 'Pikeman',
+  own_name: null,
   catalog_item: { id: 9, name: 'Pikeman' },
   quantity: 3,
   scheme: SCHEME,
@@ -171,6 +173,8 @@ export const PROJECT: ProjectDetail = {
     {
       id: 20,
       project_id: 30,
+      name: 'Pikeman',
+      own_name: null,
       catalog_item: { id: 9, name: 'Pikeman' },
       quantity: 3,
       scheme: null,
@@ -186,6 +190,8 @@ export const PROJECT: ProjectDetail = {
     {
       id: 21,
       project_id: 30,
+      name: 'Marshal',
+      own_name: null,
       catalog_item: { id: 10, name: 'Marshal' },
       quantity: 1,
       scheme: null,

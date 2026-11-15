@@ -362,5 +362,7 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 
 **Second round (2026-11-15):** notes are tiles in a grid (one column on phones, ~15rem tiles on desktop), led by their first photo with "+N" for more, long text shortened (the editor shows it all). The miniature page has no "Remove" button anymore (the user has another idea for that spot); removing is done from the kit's selection. In selection mode the kit's bottom bar becomes Photo/Note (exactly one selected), Stage (n) and Remove (only miniatures still in the box, never all of them; hints explain why when disabled). "Status" reads "Stage" on the kit screen too.
 
+**Third round (2026-11-15):** kits can have their own name (`project_items.name`, nullable; `display_name` falls back to the model's name, and the collection model isn't renamed). The kit's ⋯ menu starts with "Edit kit" (name, with the model's name as placeholder). The project screen's pencil and trash moved into a ⋯ menu (Edit project, Delete project), like the kit. API: `project_items` return `name` (shown) and `own_name`; `PATCH /project_items/:id { name }`.
+
 ### Phase 03b-2
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.

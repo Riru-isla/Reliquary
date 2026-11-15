@@ -165,7 +165,8 @@ describe('ProjectView', () => {
     const button = () => wrapper.get('[data-test="status-button"]')
     expect(button().text()).toBe('Planned')
     expect(button().attributes('aria-label')).toBe("Change the project's status (Planned)")
-    const items = wrapper.getComponent({ name: 'Menu' }).props('model') as {
+    const statusMenu = () => wrapper.findAllComponents({ name: 'Menu' })[1]!
+    const items = statusMenu().props('model') as {
       key: string
       current: boolean
       command: () => Promise<void>
@@ -183,7 +184,7 @@ describe('ProjectView', () => {
     expect(api.updateProject).toHaveBeenCalledWith(30, { status: 'started' })
     expect(button().text()).toBe('Active')
 
-    await (wrapper.getComponent({ name: 'Menu' }).props('model') as typeof items)[2]!.command()
+    await (statusMenu().props('model') as typeof items)[2]!.command()
     await flushPromises()
     expect(button().text()).toBe('Active') // a failure leaves it as it was
   })
@@ -253,9 +254,15 @@ describe('ProjectView', () => {
     await wrapper.get('[data-test="set-cover"]').trigger('click')
     await flushPromises()
 
-    await wrapper.get('[data-test="edit"]').trigger('click')
+    const actions = wrapper.findAllComponents({ name: 'Menu' })[0]!.props('model') as {
+      label: string
+      command: () => unknown
+    }[]
+    expect(actions.map((item) => item.label)).toEqual(['Edit project', 'Delete project'])
+    await wrapper.get('[data-test="project-menu"]').trigger('click')
+    actions[0]!.command()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('project-edit'))
-    await wrapper.get('[data-test="delete"]').trigger('click')
+    actions[1]!.command()
     await lastConfirm().accept()
     await lastConfirm().accept()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('workbench'))
@@ -466,23 +473,60 @@ describe('PaintingView', () => {
       command: () => void
     }[]
     expect(items.map((item) => item.label)).toEqual([
+      'Edit kit',
       'Edit scheme',
       'Add miniatures',
       'Remove from project',
     ])
-    items[1]!.command()
+    items[2]!.command()
     await flushPromises()
     expect(api.addMiniatures).toHaveBeenCalledWith(20, 1)
-    items[2]!.command()
+    items[3]!.command()
     await lastConfirm().accept()
     await vi.waitFor(() =>
       expect(router.currentRoute.value.fullPath).toBe('/workbench/projects/30'),
     )
-    items[0]!.command()
+    items[1]!.command()
     await vi.waitFor(() =>
       expect(router.currentRoute.value.fullPath).toBe('/workbench/schemes/3?kit=20'),
     )
     await wrapper.get('[data-test="kit-menu"]').trigger('click')
+  })
+
+  it('Edit kit gives the kit its own name, or goes back to the model name', async () => {
+    vi.mocked(api.renameKit).mockResolvedValue({} as never)
+    vi.mocked(api.getPaintingView).mockResolvedValue({
+      ...structuredClone(KIT),
+      name: 'Command group',
+      own_name: 'Command group',
+    })
+    const { wrapper } = await mountKit()
+
+    expect(wrapper.get('h1').text()).toBe('Command group')
+    const items = wrapper.getComponent({ name: 'Menu' }).props('model') as {
+      command: () => void
+    }[]
+    items[0]!.command()
+    await flushPromises()
+    const input = wrapper.get('#kit-name')
+    expect((input.element as HTMLInputElement).value).toBe('Command group')
+    expect(input.attributes('placeholder')).toBe('Pikeman')
+    expect(wrapper.text()).toContain("use the model's name (Pikeman)")
+
+    await input.setValue('  ')
+    await wrapper.get('[data-test="kit-form"]').trigger('submit')
+    await flushPromises()
+    expect(api.renameKit).toHaveBeenCalledWith(20, null)
+    expect(wrapper.find('[data-test="kit-form"]').exists()).toBe(false)
+
+    items[0]!.command()
+    await flushPromises()
+    await wrapper.get('#kit-name').setValue('Champions')
+    vi.mocked(api.renameKit).mockRejectedValue(new Error('down'))
+    await wrapper.get('[data-test="kit-form"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('[data-test="kit-form"]').exists()).toBe(true) // stays open on failure
+    expect(api.renameKit).toHaveBeenLastCalledWith(20, 'Champions')
   })
 
   it('without a scheme: create one or use an existing one', async () => {

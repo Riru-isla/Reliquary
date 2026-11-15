@@ -126,6 +126,20 @@ RSpec.describe "Painting projects, kits and miniatures API" do
       expect(json["error"]["code"]).to eq("invalid_quantity")
     end
 
+    it "gives a kit its own name, or shows its model's; the model keeps its name" do
+      item = create(:project_item, project: project, catalog_item: outrider, quantity: 1)
+      expect(Painting::ProjectItemSerializer.call(item)).to include(name: "Outrider", own_name: nil)
+
+      patch "/api/v1/project_items/#{item.id}", params: { project_item: { name: "  Command group " } }, as: :json
+      expect(json["data"]).to include("name" => "Command group", "own_name" => "Command group")
+      get "/api/v1/project_miniatures/#{item.miniatures.first.id}"
+      expect(json["data"]["kit"]["name"]).to eq("Command group")
+      expect(outrider.reload.name).to eq("Outrider")
+
+      patch "/api/v1/project_items/#{item.id}", params: { project_item: { name: "" } }, as: :json
+      expect(json["data"]).to include("name" => "Outrider", "own_name" => nil)
+    end
+
     it "shows the painting view, changes the scheme, adds miniatures and removes untouched kits" do
       item = create(:project_item, project: project, catalog_item: outrider, quantity: 2)
       scheme = create(:scheme, account: account, catalog_item: outrider, name: "White Scars")
