@@ -71,7 +71,11 @@ module Api
 
         def project_params
           attributes = params.expect(painting_project: [ :name, :notes, :status, :started_at, :finished_at,
-                                                         :cover_photo_id, tag_names: [] ])
+                                                         :cover_photo_id, :army_id, tag_names: [] ])
+          if attributes.key?(:army_id)
+            army_id = attributes.delete(:army_id)
+            attributes[:army] = army_id.present? ? Current.account.armies.kept.find(army_id) : nil
+          end
           if attributes[:cover_photo_id].present?
             attributes[:cover_photo] = Current.account.photos.kept.find(attributes.delete(:cover_photo_id))
           end

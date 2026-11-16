@@ -52,6 +52,9 @@ RSpec.describe Reliquary::DemoSeed do
     expect(account.notes.map { |note| [ note.subject_key, note.stage, note.paints.map(&:name) ] }).to contain_exactly(
       [ "miniature", "assembled", [] ], [ "kit", "wip", [ "Blood Glaze", "Parchment" ] ]
     )
+    army = account.armies.find_by!(name: "Brass Legion")
+    expect(army.projects).to eq([ project ])
+    expect(army.palette_entries.map { |entry| entry.paint&.name || entry.label }).to eq([ "Parchment", "deep red" ])
     expect(output.string).to include("Demo project created.")
   end
 

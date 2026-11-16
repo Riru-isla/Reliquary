@@ -22,3 +22,10 @@ FactoryBot.define do
     quantity { 1 }
   end
 end
+
+FactoryBot.define do
+  factory :army_record, class: "Painting::Army" do
+    account
+    sequence(:name) { |n| "Test Army #{n}" }
+  end
+end

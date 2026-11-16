@@ -136,6 +136,7 @@ module Reliquary
       # Children before parents, so foreign keys are never violated. Plain queries:
       # `account.<association>.delete_all` would nullify account_id instead.
       CLEAR_ORDER = [ Painting::NotePaint, Painting::Note, Painting::MiniatureStatusChange, Painting::Miniature, Painting::ProjectItem, Painting::Project,
+                      Painting::ArmyPaletteEntry, Painting::Army,
                       Painting::PartPin, AuditEvent, PhotoLink, Photo, Tagging, Tag,
                       Painting::SchemePart, Painting::Scheme, Painting::RecipeStepPaint, Painting::RecipeStep, Painting::Recipe,
                       OwnedItem, ProductContent, Product, CatalogItem, Subfaction, Faction, Game,
@@ -255,6 +256,13 @@ module Reliquary
         pikemen.miniatures.first.update!(name: "Sergeant")
         pikemen.miniatures.first(2).each { |miniature| miniature.change_status!("done") }
         pikemen.miniatures.offset(2).limit(5).each { |miniature| miniature.change_status!("primed") }
+
+        # An army (03c) around the project, with its idea and palette.
+        army = account.armies.create!(
+          name: "Brass Legion", concept: "Brass and deep red across every cohort; bases in muddy ochre.",
+          palette: [ { paint_id: paint.("Parchment").id, role: "highlights" }, { label: "deep red", role: "cloaks" } ]
+        )
+        project.update!(army: army)
 
         # Notes (03b-1): a build choice on the Sergeant, a painting trial on the kit.
         sergeant = pikemen.miniatures.first

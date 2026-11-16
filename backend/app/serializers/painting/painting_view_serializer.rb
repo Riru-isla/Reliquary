@@ -7,6 +7,7 @@ module Painting
       scheme = item.scheme && Scheme.includes(SchemeSerializer::PRELOAD).find(item.scheme_id)
       ProjectItemSerializer.call(item).merge(
         project: ReferenceSerializer.call(item.project),
+        army: ReferenceSerializer.call(item.project.army),
         scheme: scheme && SchemeSerializer.call(scheme),
         available_schemes: item.account.schemes.kept.where(catalog_item_id: item.catalog_item_id).order(:name)
                                .map { |s| SchemeSerializer.summary(s) },

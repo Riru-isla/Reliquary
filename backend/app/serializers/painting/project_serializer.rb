@@ -1,7 +1,7 @@
 module Painting
   # A project in lists: name, status, cover, and progress (done / total miniatures).
   module ProjectSerializer
-    PRELOAD = [ :tags, { cover_photo: { file_attachment: :blob } },
+    PRELOAD = [ :tags, :army, { cover_photo: { file_attachment: :blob } },
                 { items: [ :miniatures, { catalog_item: { photos: { file_attachment: :blob } } } ] } ].freeze
 
     def self.call(project)
@@ -10,6 +10,7 @@ module Painting
         id: project.id,
         name: project.name,
         status: project.status,
+        army: ReferenceSerializer.call(project.army),
         started_at: project.started_at,
         finished_at: project.finished_at,
         last_activity_at: project.last_activity_at,

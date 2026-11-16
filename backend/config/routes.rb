@@ -38,6 +38,7 @@ Rails.application.routes.draw do
         get :cover_options, on: :member
       end
       resources :notes, except: %i[new edit]
+      resources :armies, except: %i[new edit]
       resources :project_items, only: %i[show update destroy] do
         post :miniatures, on: :member, action: :add_miniatures
       end

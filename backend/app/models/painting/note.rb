@@ -15,7 +15,8 @@ module Painting
       "project" => "Painting::Project",
       "kit" => "Painting::ProjectItem",
       "miniature" => "Painting::Miniature",
-      "scheme_part" => "Painting::SchemePart"
+      "scheme_part" => "Painting::SchemePart",
+      "army" => "Painting::Army"
     }.freeze
     STATUSES = %w[open converted archived].freeze
 

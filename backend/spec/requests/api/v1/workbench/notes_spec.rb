@@ -34,6 +34,7 @@ RSpec.describe "Notes (03b-1)" do
       expect(note).to include("subject" => { "type" => "miniature", "id" => sergeant.id }, "stage" => "wip",
                               "body" => "Agrax on top, Nuln Oil below", "status" => "open", "recipe_id" => nil)
       expect(note["place"]).to eq(
+        "army" => nil,
         "project" => { "id" => project.id, "name" => "Ultramarines" },
         "kit" => { "id" => kit.id, "name" => "Intercessor" },
         "miniature" => { "id" => sergeant.id, "name" => "Sergeant" },

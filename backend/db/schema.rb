@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_16_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -48,6 +48,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_180000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "armies", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", null: false
+    t.text "concept"
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_armies_on_account_id"
+  end
+
+  create_table "army_palette_entries", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "army_id", null: false
+    t.bigint "paint_id"
+    t.string "label"
+    t.string "role"
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_army_palette_entries_on_account_id"
+    t.index ["army_id"], name: "index_army_palette_entries_on_army_id"
+    t.index ["paint_id"], name: "index_army_palette_entries_on_paint_id"
   end
 
   create_table "audit_events", force: :cascade do |t|
@@ -241,8 +265,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_180000) do
     t.datetime "discarded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "army_id"
     t.index ["account_id", "last_activity_at"], name: "index_painting_projects_on_account_id_and_last_activity_at"
     t.index ["account_id"], name: "index_painting_projects_on_account_id"
+    t.index ["army_id"], name: "index_painting_projects_on_army_id"
     t.index ["cover_photo_id"], name: "index_painting_projects_on_cover_photo_id"
     t.check_constraint "status::text = ANY (ARRAY['planned'::character varying::text, 'started'::character varying::text, 'done'::character varying::text])", name: "painting_projects_status"
   end
@@ -508,6 +534,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_180000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "armies", "accounts"
+  add_foreign_key "army_palette_entries", "accounts"
+  add_foreign_key "army_palette_entries", "armies"
+  add_foreign_key "army_palette_entries", "paints"
   add_foreign_key "audit_events", "accounts"
   add_foreign_key "catalog_items", "accounts"
   add_foreign_key "catalog_items", "factions"
@@ -535,6 +565,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_180000) do
   add_foreign_key "paint_stock", "paints"
   add_foreign_key "paint_types", "accounts"
   add_foreign_key "painting_projects", "accounts"
+  add_foreign_key "painting_projects", "armies"
   add_foreign_key "painting_projects", "photos", column: "cover_photo_id"
   add_foreign_key "paints", "accounts"
   add_foreign_key "paints", "paint_brands"

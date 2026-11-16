@@ -2,14 +2,15 @@ module Api
   module V1
     class PhotosController < BaseController
       # Records a photo can be linked to, and how to find them in the account
-      # (01-collection "Photos": models, boxes, projects, kits, scheme parts, miniatures).
+      # (01-collection "Photos": models, boxes, projects, kits, scheme parts, miniatures, armies).
       SUBJECTS = {
         "CatalogItem" => :catalog_items,
         "Product" => :products,
         "Project" => :painting_projects,
         "ProjectItem" => :project_items,
         "SchemePart" => :scheme_parts,
-        "Miniature" => :project_miniatures
+        "Miniature" => :project_miniatures,
+        "Army" => :armies
       }.freeze
 
       # POST /photos (multipart): file, subject_type, subject_id, caption, stage

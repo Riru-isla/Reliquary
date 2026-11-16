@@ -16,11 +16,12 @@ module Painting
                                                    foreign_key: :painting_project_id, inverse_of: :project, dependent: :destroy
     has_many :miniatures, through: :items
     belongs_to :cover_photo, class_name: "Photo", optional: true
+    belongs_to :army, class_name: "Painting::Army", optional: true, inverse_of: :projects
 
     normalizes :name, with: ->(name) { name.squish }
     validates :name, presence: true
     validates :status, inclusion: { in: STATUSES }
-    validates_same_account :cover_photo
+    validates_same_account :cover_photo, :army
 
     before_validation { self.last_activity_at ||= Time.current }
     before_save :record_dates

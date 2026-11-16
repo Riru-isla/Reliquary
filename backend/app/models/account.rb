@@ -37,6 +37,8 @@ class Account < ApplicationRecord
     has_many :project_miniatures, class_name: "Painting::Miniature"
     has_many :miniature_status_changes, class_name: "Painting::MiniatureStatusChange"
     has_many :notes, class_name: "Painting::Note"
+    has_many :armies, class_name: "Painting::Army"
+    has_many :army_palette_entries, class_name: "Painting::ArmyPaletteEntry"
     has_many :note_paints, class_name: "Painting::NotePaint"
   end
 

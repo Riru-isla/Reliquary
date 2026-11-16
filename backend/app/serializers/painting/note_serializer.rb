@@ -2,7 +2,7 @@ module Painting
   # A note with where it belongs (project › kit › miniature, or scheme › part), so
   # lists and, later, the assistant can say "Sergeant · Intercessors · assembled".
   module NoteSerializer
-    PRELOAD = [ :project, :subject, { note_paints: { paint: [ :brand, :range, :stocks ] } },
+    PRELOAD = [ { project: :army }, :subject, { note_paints: { paint: [ :brand, :range, :stocks ] } },
                 { photos: { file_attachment: :blob } } ].freeze
     # What each kind of subject needs to describe its place.
     SUBJECT_PRELOAD = {
@@ -44,7 +44,9 @@ module Painting
       when Painting::ProjectItem then subject
       when Painting::Miniature then subject.item
       end
+      army = subject.is_a?(Painting::Army) ? subject : note.project&.army
       {
+        army: army && { id: army.id, name: army.name },
         project: note.project && { id: note.project.id, name: note.project.name },
         kit: kit && { id: kit.id, name: kit.display_name },
         miniature: subject.is_a?(Painting::Miniature) ? { id: subject.id, name: subject.name } : nil,
