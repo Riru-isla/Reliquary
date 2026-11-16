@@ -212,7 +212,7 @@ describe('ProjectFormView', () => {
     await flushPromises()
 
     expect(api.createProject).toHaveBeenCalledWith(
-      { name: 'Lance', notes: null, status: 'planned', tag_names: ['ember'] },
+      { name: 'Lance', notes: null, status: 'planned', army_id: null, tag_names: ['ember'] },
       7,
     )
     await vi.waitFor(() =>

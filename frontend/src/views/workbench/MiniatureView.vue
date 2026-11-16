@@ -78,6 +78,14 @@ const title = computed(() =>
 const crumbs = computed(() =>
   miniature.value
     ? [
+        ...(miniature.value.army
+          ? [
+              {
+                label: miniature.value.army.name,
+                to: { name: 'army', params: { id: miniature.value.army.id } },
+              },
+            ]
+          : []),
         {
           label: miniature.value.project.name,
           to: { name: 'project', params: { id: miniature.value.project.id } },

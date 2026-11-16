@@ -244,7 +244,7 @@ export const acquireProduct = (id: number, acquiredAt: string) =>
 // Records a photo can be linked to (models and boxes here; projects, kits, scheme
 // parts and miniatures in the Workbench).
 export type PhotoSubject =
-  'CatalogItem' | 'Product' | 'Project' | 'ProjectItem' | 'SchemePart' | 'Miniature'
+  'CatalogItem' | 'Product' | 'Project' | 'ProjectItem' | 'SchemePart' | 'Miniature' | 'Army'
 
 // `stage` (a miniature status) dates the photo in a miniature's timeline.
 export function uploadPhoto(

@@ -137,6 +137,7 @@ export const miniature = (
 })
 
 export const KIT: PaintingView = {
+  army: null,
   id: 20,
   project_id: 30,
   name: 'Pikeman',
@@ -156,6 +157,7 @@ export const KIT: PaintingView = {
 }
 
 export const PROJECT: ProjectDetail = {
+  army: null,
   id: 30,
   name: 'Brass Legion',
   status: 'started',
@@ -216,6 +218,7 @@ export const note = (id: number, overrides: Partial<Note> = {}): Note => ({
   id,
   subject: { type: 'miniature', id: 1 },
   place: {
+    army: null,
     project: { id: 30, name: 'Brass Legion' },
     kit: { id: 20, name: 'Pikeman' },
     miniature: { id: 1, name: 'Sergeant' },

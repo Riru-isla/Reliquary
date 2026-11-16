@@ -449,7 +449,8 @@
     "views": {
       "projects": "Projects",
       "recipes": "Recipes",
-      "notes": "Notes"
+      "notes": "Notes",
+      "armies": "Armies"
     },
     "newProject": "New project",
     "newRecipe": "New recipe",
@@ -510,7 +511,9 @@
       "tags": "Tags",
       "fromBox": "Start from a box (optional)",
       "fromBoxHint": "Its contents become the kits; the project isn't tied to the box.",
-      "newBox": "New box…"
+      "newBox": "New box…",
+      "army": "Army (optional)",
+      "noArmy": "Not in an army"
     },
     "addKit": {
       "title": "Add models",
@@ -722,6 +725,41 @@
       },
       "seeAll": "See all {count} notes",
       "morePhotos": "+{count}"
+    },
+    "newArmy": "New army",
+    "armies": {
+      "empty": {
+        "title": "No armies yet",
+        "description": "Group projects under a shared idea and palette, like \"Black Iyanden\" across Craftworld, Harlequin and Exodite projects."
+      },
+      "projectsCount": "No projects | 1 project | {count} projects",
+      "edit": "Edit army",
+      "delete": "Delete army",
+      "menu": "Army actions",
+      "deleteConfirm": "Delete the army \"{name}\"? Its projects stay, without an army.",
+      "deleted": "Army deleted",
+      "noConcept": "No concept yet. Write the idea that ties this army together.",
+      "projects": "Projects",
+      "addProject": "Add project",
+      "noProjects": "No projects in this army yet.",
+      "existingProject": "A project without an army",
+      "noStandalone": "Every project is already in an army",
+      "newProject": "New project",
+      "newTitle": "New army",
+      "editTitle": "Edit army",
+      "name": "Name",
+      "namePlaceholder": "Black Iyanden, Third Cohort…",
+      "concept": "Concept",
+      "conceptPlaceholder": "The idea that ties it together: main colours, accents, what each part of the army gets…",
+      "palette": "Palette",
+      "colourName": "Colour name",
+      "role": "Role",
+      "rolePlaceholder": "main, accent, armour (Exodites)…",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "removeColour": "Remove colour",
+      "addColourName": "Add a colour name",
+      "paletteHint": "Pick paints from your Paint Vault, or write a colour name (\"cream\") and pick the paint later."
     }
   },
   "attention": {

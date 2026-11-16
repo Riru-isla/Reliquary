@@ -14,7 +14,7 @@ Ideas that are deliberately **not** scheduled. Move an idea into a numbered modu
 - Hobby supplies beyond paints: brushes, glue, primers, basing materials, tools (from module 02).
 - Paint barcode scanning, "running low" tracking, and color (hex) sourcing (from module 02).
 - Cross-checks between projects, the collection, Paint Vault and the shopping list (for example "this project uses 10 Intercessors, you own 5"; "this scheme needs 3 paints you don't own") (from module 03).
-- Projects inside projects ("battlebox" within "2000 points army") (from module 03).
+- ~~Projects inside projects ("battlebox" within "2000 points army") (from module 03).~~ Became armies (03-workbench, "Phase 03c").
 - Paint usage metrics: favourite / most-used paints, paints used per faction, unused owned paints (from module 03, computed from recipes).
 - AI recipe suggestions from a reference photo (from module 03).
 - Mixer color preview: a swatch blending the paints' hex colors, for reading mixes from online guides ("50/50 red and white"). Must be labelled approximate (from module 03).

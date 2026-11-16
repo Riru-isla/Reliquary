@@ -301,7 +301,12 @@ onMounted(load)
     :title="kit?.name ?? ''"
     :crumbs="
       kit
-        ? [{ label: kit.project.name, to: { name: 'project', params: { id: kit.project.id } } }]
+        ? [
+            ...(kit.army
+              ? [{ label: kit.army.name, to: { name: 'army', params: { id: kit.army.id } } }]
+              : []),
+            { label: kit.project.name, to: { name: 'project', params: { id: kit.project.id } } },
+          ]
         : []
     "
     :back-to="kit ? { name: 'project', params: { id: kit.project.id } } : { name: 'workbench' }"

@@ -15,6 +15,7 @@ export interface ProjectSummary {
   id: number
   name: string
   status: ProjectStatus
+  army: Reference | null
   started_at: string | null
   finished_at: string | null
   last_activity_at: string
@@ -133,6 +134,7 @@ export interface SchemeSummary {
 
 export interface PaintingView extends ProjectItem {
   project: Reference
+  army: Reference | null
   scheme: Scheme | null
   available_schemes: SchemeSummary[]
   miniatures: Miniature[]
@@ -141,6 +143,7 @@ export interface PaintingView extends ProjectItem {
 
 export interface ProjectInput {
   name?: string
+  army_id?: number | null
   notes?: string | null
   status?: ProjectStatus
   started_at?: string | null
@@ -260,6 +263,7 @@ export interface MiniatureDetail extends Miniature {
   history: MiniatureHistory[]
   kit: { id: number; name: string; scheme: Reference | null }
   project: Reference
+  army: Reference | null
   available_schemes: SchemeSummary[]
 }
 

@@ -7,7 +7,7 @@ import type { MiniatureStatus } from './workbench'
 // Notes (03-workbench, "Phase 03b-1"): text, photos and a stage, attached to a
 // project, kit, miniature or scheme part.
 
-export type NoteSubjectType = 'project' | 'kit' | 'miniature' | 'scheme_part'
+export type NoteSubjectType = 'project' | 'kit' | 'miniature' | 'scheme_part' | 'army'
 export type NoteStatus = 'open' | 'converted' | 'archived'
 
 export interface NoteSubject {
@@ -25,6 +25,7 @@ export interface NotePaint {
 }
 
 export interface NotePlace {
+  army: { id: number; name: string } | null
   project: { id: number; name: string } | null
   kit: { id: number; name: string } | null
   miniature: { id: number; name: string } | null
@@ -85,7 +86,7 @@ export const deleteNote = (id: number) => apiRequest<void>(`/notes/${id}`, { met
 // Where a note belongs, most specific first ("Sergeant · Cohort Pikeman · Brass Legion").
 export function notePlaceParts(place: NotePlace): string[] {
   if (place.scheme_part) return [place.scheme_part.name, place.scheme_part.scheme_name]
-  return [place.miniature?.name, place.kit?.name, place.project?.name].filter(
+  return [place.miniature?.name, place.kit?.name, place.project?.name, place.army?.name].filter(
     (part): part is string => Boolean(part),
   )
 }
@@ -105,5 +106,6 @@ export function notePlaceRoute(note: Note): RouteLocationRaw {
     return { name: 'miniature', params: { kitId: place.kit.id, id: place.miniature.id } }
   }
   if (place.kit) return { name: 'kit', params: { id: place.kit.id } }
-  return { name: 'project', params: { id: place.project!.id } }
+  if (place.project) return { name: 'project', params: { id: place.project.id } }
+  return { name: 'army', params: { id: place.army!.id } }
 }

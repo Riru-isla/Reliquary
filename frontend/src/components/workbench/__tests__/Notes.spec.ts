@@ -255,6 +255,7 @@ describe('NoteList', () => {
       params: { id: 30 },
     })
     const onPart = {
+      army: null,
       project: null,
       kit: null,
       miniature: null,

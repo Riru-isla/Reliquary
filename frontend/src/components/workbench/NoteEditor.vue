@@ -35,6 +35,7 @@ const PHOTO_SUBJECTS: Record<NoteSubject['type'], PhotoSubject> = {
   kit: 'ProjectItem',
   miniature: 'Miniature',
   scheme_part: 'SchemePart',
+  army: 'Army',
 }
 
 const { t } = useI18n()

@@ -88,6 +88,23 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/views/WorkbenchView.vue'),
       },
       {
+        path: 'workbench/armies/new',
+        name: 'army-new',
+        component: () => import('@/views/workbench/ArmyFormView.vue'),
+      },
+      {
+        path: 'workbench/armies/:id',
+        name: 'army',
+        component: () => import('@/views/workbench/ArmyView.vue'),
+        props: true,
+      },
+      {
+        path: 'workbench/armies/:id/edit',
+        name: 'army-edit',
+        component: () => import('@/views/workbench/ArmyFormView.vue'),
+        props: true,
+      },
+      {
         path: 'workbench/projects/new',
         name: 'project-new',
         component: () => import('@/views/workbench/ProjectFormView.vue'),

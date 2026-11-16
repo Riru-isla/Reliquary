@@ -221,7 +221,17 @@ onMounted(() => {
 </script>
 
 <template>
-  <PageHeader :title="project?.name ?? ''" :back-to="{ name: 'workbench' }">
+  <PageHeader
+    :title="project?.name ?? ''"
+    :crumbs="
+      project?.army
+        ? [{ label: project.army.name, to: { name: 'army', params: { id: project.army.id } } }]
+        : []
+    "
+    :back-to="
+      project?.army ? { name: 'army', params: { id: project.army.id } } : { name: 'workbench' }
+    "
+  >
     <template v-if="project" #actions>
       <Button
         :aria-label="t('workbench.project.menu')"

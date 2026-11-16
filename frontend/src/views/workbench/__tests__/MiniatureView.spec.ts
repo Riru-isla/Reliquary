@@ -30,6 +30,7 @@ const detail = (overrides: Partial<MiniatureDetail> = {}): MiniatureDetail => ({
   history: [{ from_status: 'in_box', to_status: 'primed', changed_at: '2026-11-15T10:00:00Z' }],
   kit: { id: 20, name: 'Eldar dragon riders', scheme: { id: 3, name: 'Exodite colours' } },
   project: { id: 30, name: 'Exodite box' },
+  army: null,
   available_schemes: [
     { id: 3, name: 'Exodite colours', version_number: 1, catalog_item: { id: 9, name: 'Rider' } },
     { id: 4, name: 'Champion', version_number: 1, catalog_item: { id: 9, name: 'Rider' } },

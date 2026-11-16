@@ -449,7 +449,8 @@
     "views": {
       "projects": "Proyectos",
       "recipes": "Recetas",
-      "notes": "Notas"
+      "notes": "Notas",
+      "armies": "Ejércitos"
     },
     "newProject": "Nuevo proyecto",
     "newRecipe": "Nueva receta",
@@ -510,7 +511,9 @@
       "tags": "Etiquetas",
       "fromBox": "Empezar desde una caja (opcional)",
       "fromBoxHint": "Su contenido se convierte en los kits; el proyecto no queda ligado a la caja.",
-      "newBox": "Nueva caja…"
+      "newBox": "Nueva caja…",
+      "army": "Ejército (opcional)",
+      "noArmy": "Sin ejército"
     },
     "addKit": {
       "title": "Añadir modelos",
@@ -722,6 +725,41 @@
       },
       "seeAll": "Ver las {count} notas",
       "morePhotos": "+{count}"
+    },
+    "newArmy": "Nuevo ejército",
+    "armies": {
+      "empty": {
+        "title": "Aún no hay ejércitos",
+        "description": "Agrupa proyectos bajo una idea y una paleta comunes, como \"Iyanden negro\" para proyectos de Mundo Astronave, Arlequines y Exoditas."
+      },
+      "projectsCount": "Sin proyectos | 1 proyecto | {count} proyectos",
+      "edit": "Editar ejército",
+      "delete": "Borrar ejército",
+      "menu": "Acciones del ejército",
+      "deleteConfirm": "¿Borrar el ejército \"{name}\"? Sus proyectos se quedan, sin ejército.",
+      "deleted": "Ejército borrado",
+      "noConcept": "Aún no hay concepto. Escribe la idea que une este ejército.",
+      "projects": "Proyectos",
+      "addProject": "Añadir proyecto",
+      "noProjects": "Este ejército aún no tiene proyectos.",
+      "existingProject": "Un proyecto sin ejército",
+      "noStandalone": "Todos los proyectos ya están en un ejército",
+      "newProject": "Nuevo proyecto",
+      "newTitle": "Nuevo ejército",
+      "editTitle": "Editar ejército",
+      "name": "Nombre",
+      "namePlaceholder": "Iyanden negro, Tercera Cohorte…",
+      "concept": "Concepto",
+      "conceptPlaceholder": "La idea que lo une: colores principales, acentos, qué lleva cada parte del ejército…",
+      "palette": "Paleta",
+      "colourName": "Nombre del color",
+      "role": "Uso",
+      "rolePlaceholder": "principal, acento, armadura (Exoditas)…",
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "removeColour": "Quitar color",
+      "addColourName": "Añadir un nombre de color",
+      "paletteHint": "Elige pinturas de tu Paint Vault, o escribe un nombre de color (\"crema\") y elige la pintura más tarde."
     }
   },
   "attention": {

@@ -2,13 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
-import ProgressBar from 'primevue/progressbar'
 import SelectButton from 'primevue/selectbutton'
 import { Brush } from 'lucide-vue-next'
-import { listProjects, type ProjectSummary } from '@/api/workbench'
+import { listProjects } from '@/api/workbench'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import StatusBadge from '@/components/ui/StatusBadge.vue'
-import ModelThumb from '@/components/collection/ModelThumb.vue'
+import ProjectRow from '@/components/workbench/ProjectRow.vue'
 import { usePagedList } from '@/composables/usePagedList'
 import { readSetting, writeSetting } from '@/utils/storage'
 
@@ -37,11 +35,6 @@ watch(filter, (value) => {
   void list.reload()
 })
 
-const tone = (status: ProjectSummary['status']) =>
-  status === 'done' ? 'success' : status === 'started' ? 'info' : 'neutral'
-const percent = (project: ProjectSummary) =>
-  project.miniatures_count ? Math.round((project.done_count / project.miniatures_count) * 100) : 0
-
 onMounted(() => list.reload())
 </script>
 
@@ -66,23 +59,7 @@ onMounted(() => list.reload())
   />
   <ul v-else class="list-reset" data-test="projects">
     <li v-for="project in list.items.value" :key="project.id">
-      <RouterLink :to="{ name: 'project', params: { id: project.id } }" class="projects__row">
-        <ModelThumb :src="project.cover_url" :size="56" />
-        <span class="projects__body">
-          <span class="projects__name">{{ project.name }}</span>
-          <span class="muted projects__meta">
-            {{ t('workbench.miniaturesCount', project.miniatures_count) }} ·
-            {{
-              t('workbench.progress', { done: project.done_count, total: project.miniatures_count })
-            }}
-          </span>
-          <ProgressBar :value="percent(project)" :show-value="false" class="projects__progress" />
-        </span>
-        <StatusBadge
-          :label="t(`workbench.projectStatus.${project.status}`)"
-          :tone="tone(project.status)"
-        />
-      </RouterLink>
+      <ProjectRow :project="project" />
     </li>
   </ul>
   <div v-if="list.nextPage.value" class="projects__more">
@@ -99,39 +76,6 @@ onMounted(() => list.reload())
 .projects__filters {
   padding: 0 1rem 0.75rem;
   overflow-x: auto;
-}
-
-.projects__row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  color: inherit;
-  text-decoration: none;
-  border-bottom: 1px solid var(--app-border);
-}
-
-.projects__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 0;
-}
-
-.projects__name {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.projects__meta {
-  font-size: 0.8125rem;
-}
-
-.projects__progress {
-  height: 0.375rem;
 }
 
 .projects__more {

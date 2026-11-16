@@ -9,6 +9,7 @@ import Message from 'primevue/message'
 import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
 import { fetchAll } from '@/api/client'
+import type { ArmySummary } from '@/api/armies'
 import type { Product } from '@/api/collection'
 import * as api from '@/api/workbench'
 import { PROJECT_STATUSES, type ProjectStatus } from '@/api/workbench'
@@ -33,6 +34,9 @@ const startedAt = ref<Date | null>(null)
 const finishedAt = ref<Date | null>(null)
 const tags = ref<string[]>([])
 const boxId = ref<number | null>(null)
+// The army it belongs to (03c), optional; preset from an army's "New project".
+const armyId = ref<number | null>(null)
+const armies = ref<ArmySummary[]>([])
 const boxes = ref<Product[]>([])
 const saving = ref(false)
 const error = ref<string | null>(null)
@@ -43,8 +47,16 @@ const statusOptions = computed(() =>
 )
 
 onMounted(async () => {
+  // Started from an army's "New project": in that army from the first moment, so a
+  // quick Save can't miss it while the list of armies is still loading.
+  const presetArmy = !props.id && route.query.army ? Number(route.query.army) : null
+  if (presetArmy) armyId.value = presetArmy
   try {
+    armies.value = await fetchAll<ArmySummary>('/armies')
     if (!props.id) {
+      if (presetArmy && !armies.value.some((candidate) => candidate.id === presetArmy)) {
+        armyId.value = null
+      }
       // Back from "New box…": the typed name and the new box come in the URL.
       if (typeof route.query.name === 'string') name.value = route.query.name
       boxes.value = await fetchAll<Product>('/products')
@@ -54,6 +66,7 @@ onMounted(async () => {
     }
     const project = await api.getProject(Number(props.id))
     name.value = project.name
+    armyId.value = project.army?.id ?? null
     notes.value = project.notes ?? ''
     status.value = project.status
     startedAt.value = project.started_at ? fromIsoDate(project.started_at) : null
@@ -80,6 +93,7 @@ async function save() {
       name: name.value.trim(),
       notes: notes.value.trim() || null,
       status: status.value,
+      army_id: armyId.value,
       tag_names: tags.value,
     }
     if (editing.value) {
@@ -117,6 +131,20 @@ const backTo = computed(() =>
         id="project-name"
         :placeholder="t('workbench.projectForm.namePlaceholder')"
         autocomplete="off"
+        fluid
+      />
+    </div>
+    <div class="form-field">
+      <label for="project-army">{{ t('workbench.projectForm.army') }}</label>
+      <Select
+        v-model="armyId"
+        input-id="project-army"
+        :options="armies"
+        option-label="name"
+        option-value="id"
+        :placeholder="t('workbench.projectForm.noArmy')"
+        data-test="project-army"
+        show-clear
         fluid
       />
     </div>

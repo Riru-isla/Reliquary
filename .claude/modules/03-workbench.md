@@ -366,5 +366,29 @@ Real painting is trial and error: base ("meh"), shade ("meh"), highlight, and on
 
 **Fourth round (2026-11-15):** the miniature page's name/scheme form moved into "Edit miniature" in a ⋯ menu (a dialog, like "Edit kit"), so the page is stage, Photo/Note and the timeline. Toasts moved to the top of the screen (they covered the painting screen's bottom bar). The user reviewed the project, kit and miniature screens and is happy with them: "each shows info of a different group on the same thing". No further changes requested for 03a/03b-1.
 
+### Phase 03c: Armies (agreed 2026-11-16, ready)
+**Why:** a coherent collection across factions needs a shared idea that isn't tied to a faction. The user's case: "Black Iyanden": black and yellow as the thread; Craftworld in those main colours, characters with yellow touches on banners, Harlequins with one leg in yellow/black diamonds, Exodite dinosaurs black and yellow with cream armour. One Aeldari painted differently simply isn't in that army. It also covers "projects inside projects" (99-later).
+
+**An army** (inside Workbench, not a new module: PLAN principle 8 is a guideline):
+- **Name** ("Black Iyanden"), **concept** (free text: the idea), **palette** (ordered entries: a Paint Vault paint *or* a free colour name like "cream" to swap for a paint later, each with an optional role: "main", "accent", "armour (Exodites)").
+- **Projects** join an army (at most one army per project; optional). Kits and miniatures belong through their project. Progress across the army (done / total miniatures).
+- **Notes and photos** like any record (inspiration pictures, test pieces). The Assistant (04) will save ideas as a new army or a note on one.
+
+**Screens**
+1. **Workbench → Armies** (a switch next to Projects, Recipes, Notes): cover, name, projects count, progress.
+2. **Army page:** ⋯ (Edit army, Delete army); concept; palette chips (swatch, name, role); progress; its projects (open them) and "Add project" (an existing project without army, or a new one already in the army); Photo/Note and the notes; photos.
+3. **Army form:** name, concept, palette editor (paint picker or free text, role, reorder, remove).
+4. **Project form:** "Army" picker (optional). Breadcrumbs gain the army: `Black Iyanden › Exodite box › Eldar dragon riders › #1`.
+- Deleting an army (soft) leaves its projects standalone.
+
+**Data:** `armies` (`name`, `concept`, `discarded_at`), `army_palette_entries` (`army_id`, `paint_id` nullable, `label` nullable, `role`, `position`; a paint or a label is required), `painting_projects.army_id` (nullable). Notes and photos accept armies as subjects.
+
+**Done when**
+- [ ] I create "Black Iyanden" with its concept and a palette of two paints and "cream", add the Exodite project to it, and see the army's progress, palette and projects; the project shows the army in its breadcrumbs.
+- [ ] A note with a photo on the army shows on the army page and in Workbench → Notes.
+- [x] Request specs (100% coverage), Vitest, Playwright for the first bullet. (All three bullets done.)
+
+**Built (2026-11-16):** `armies` + `army_palette_entries` + `painting_projects.army_id` (migration `CreateArmies`); `Painting::Army` (palette replaced as a whole through `palette=`; `discard` leaves projects standalone), `Painting::ArmyPaletteEntry` (a paint or a label, with a role). `GET/POST/PATCH/DELETE /armies` with progress across projects and a cover (its first photo, else a project's cover). Projects, kits (`army` in the painting view), miniatures and notes (`place.army`) say which army they're in; notes and photos accept armies. Frontend: Workbench switch Projects | Armies | Recipes | Notes, `ArmiesTab`, `ArmyView` (concept, `PaletteChips`, progress, its projects through a shared `ProjectRow`, "Add project" (a project without army, or "New project" pre-set to the army), Photo/Note and notes, ⋯ Edit/Delete), `ArmyFormView` (palette editor: paint picker or colour name, role, reorder, remove), the project form's "Army" picker, breadcrumbs starting at the army on project, kit and miniature screens. Demo seed: the "Brass Legion" army around the demo project. Fixed while building: a project started from an army is in it from the first moment (a quick Save no longer misses it while the army list loads).
+
 ### Phase 03b-2
 Not started: versioning (locking, new versions, adoption, family views, "paint another like this"), duplicate detection, inherited-tag search, quick notes and the notes inbox.
