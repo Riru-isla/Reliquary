@@ -7,7 +7,7 @@
 A conversational assistant that does data entry for me ("I just bought this box"), answers questions about my collection, and helps me finish incomplete records. **The AI proposes; plain code writes**: every change goes through a confirmation card.
 
 ## Scope (from PLAN.md section 7)
-- `Ai::Assistant` on top of `ruby_llm`. Model and provider come from config (Ollama locally, a cloud model can be swapped in).
+- `Ai::Assistant` on top of the `llm_kit` gem (already wired in, see Implementation notes). Model and provider come from `config/llm.yml` (Ollama locally, a cloud model can be swapped in).
 - Tool framework: read tools run immediately; write tools only create an `ai_proposals` record.
 - `ai_conversations` / `ai_messages`, so chats survive reloads.
 - `POST /ai/chat` (SSE) and `POST /ai/confirmations/:id`.
@@ -50,4 +50,10 @@ A conversational assistant that does data entry for me ("I just bought this box"
 - [ ] `rake ai:eval` runs against the mock provider in CI.
 
 ## Implementation notes
-_To be filled in._
+**AI layer wired in (2026-11-16), before the rest of the module:**
+- Gem `llm_kit` 0.1.0 (`~/projects/llm_kit`, private repo `Riru-isla/llm_kit`, tag `v0.1.0`), replacing `ruby_llm` in the Gemfile. Plain Ruby, no runtime dependencies; Claude would also need `gem "anthropic"` (not added: no key yet). API and examples: the gem's README.
+- `config/llm.yml`: the Buckets format and `.env` variable names (`LOCAL_MODEL`, `OLLAMA_URL`, `LLM_PROVIDERS`, `GEMINI_API_KEY`...); one task so far, `chat`. The test environment uses fake hosts only.
+- `config/initializers/llm_kit.rb`: `LlmKit.configure` with those settings; `on_call` logs each call in `llm_calls` (account, task, provider, model, status, latency, tokens, error; never content) via `LlmCall.record`, under the `context:` passed to `LlmKit::Client` or else `Current.account`.
+- Specs: `spec/support/llm_kit.rb` loads `LlmKit::Testing` (`FakeProvider`, `llm_response`, `tool_call`), the base for `rake ai:eval`'s mock provider.
+- CI reads the private gem with the `LLM_KIT_TOKEN` repository secret (read-only token). The `Dockerfile` will need the same before any deploy.
+- Changing the gem: edit `~/projects/llm_kit`, run its specs, tag a new version, bump the tag here.

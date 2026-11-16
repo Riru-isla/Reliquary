@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_16_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_16_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -131,6 +131,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_090000) do
     t.datetime "updated_at", null: false
     t.index "account_id, lower((name)::text)", name: "index_games_on_account_and_name", unique: true, where: "(discarded_at IS NULL)"
     t.index ["account_id"], name: "index_games_on_account_id"
+  end
+
+  create_table "llm_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "task", null: false
+    t.string "provider", null: false
+    t.string "model"
+    t.integer "status", null: false
+    t.integer "latency_ms", null: false
+    t.integer "input_tokens"
+    t.integer "output_tokens"
+    t.string "error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_llm_calls_on_account_id"
+    t.index ["provider", "created_at"], name: "index_llm_calls_on_provider_and_created_at"
   end
 
   create_table "miniature_status_changes", force: :cascade do |t|
@@ -546,6 +562,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_090000) do
   add_foreign_key "factions", "accounts"
   add_foreign_key "factions", "games"
   add_foreign_key "games", "accounts"
+  add_foreign_key "llm_calls", "accounts"
   add_foreign_key "miniature_status_changes", "accounts"
   add_foreign_key "miniature_status_changes", "project_miniatures"
   add_foreign_key "note_paints", "accounts"

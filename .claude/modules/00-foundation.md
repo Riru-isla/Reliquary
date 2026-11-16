@@ -104,7 +104,7 @@ Built on 2026-11-11.
 
 **Backend**
 - PostgreSQL 18.6 + pgvector 0.8.7 (Homebrew) on port 5433; `DATABASE_PORT`/`DATABASE_HOST` override it (CI uses 5432). Development has a separate queue database (`reliquary_development_queue`) so `bin/jobs` runs Solid Queue like production; tests use the `:test` job adapter.
-- Gems: `pagy` 43, `neighbor`, `ruby_llm`, `bcrypt` (enabled by the auth generator), `rspec-rails`, `factory_bot_rails`, `webmock`, `simplecov`.
+- Gems: `pagy` 43, `neighbor`, `ruby_llm` (replaced on 2026-11-16 by our own `llm_kit`, see 04-assistant), `bcrypt` (enabled by the auth generator), `rspec-rails`, `factory_bot_rails`, `webmock`, `simplecov`.
 - Auth: the Rails 8 generator, adapted for JSON. `Authentication` renders a 401 error instead of redirecting. The signed session cookie is HttpOnly, `SameSite=Lax`, and `Secure` in production. Login is rate-limited (10 per 3 minutes → `rate_limited`). The generator's HTML controllers, password-reset controller/mailer and ActionCable connection were removed (changing the password belongs to module 07).
 - Endpoints: `POST/DELETE /api/v1/session`, `GET /api/v1/me`; unknown `/api/v1/*` paths return the JSON `not_found` error.
 - `Api::V1::BaseController` = `ErrorRendering` (error shape; validation errors give per-field codes in `details`, from `errors.details`) + `Authentication` + `Paginated` (`render_page(scope, serializer)`, `?page=&per_page=`, 25 by default, 100 max). Serializers are plain modules with `.call(record)` in `app/serializers/`.

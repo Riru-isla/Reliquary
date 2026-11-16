@@ -74,7 +74,7 @@ The repository is **private**, under a personal GitHub account. Do not publish i
 - Solid Queue for background jobs (no Redis)
 - Rails 8 authentication generator (cookie session)
 - Active Storage + libvips for photos (local disk now; keep config swappable to S3-compatible)
-- `ruby_llm` gem for LLM access (Ollama locally; interface must allow swapping in a cloud model)
+- `llm_kit`, our own gem for LLM access (private repo `Riru-isla/llm_kit`, extracted from Buckets): local models first (Ollama), any OpenAI-compatible provider, Claude optional; fallback order and providers from `config/llm.yml`
 - RSpec, FactoryBot, WebMock, SimpleCov (100% line coverage, enforced)
 
 **Frontend** (`frontend/`)
@@ -150,7 +150,7 @@ Conventions: pagination on lists, consistent error shape (`{ error: { code, mess
 ## 7. AI design
 
 ### 7.1 Architecture
-- An `Ai::Assistant` service wraps `ruby_llm`, holds the system prompt, and registers **tools**. The model name and provider come from config, never hard-coded.
+- An `Ai::Assistant` service uses `llm_kit` (`LlmKit::Client` + `LlmKit::ToolLoop`), holds the system prompt, and registers **tools**. The model name and provider come from config, never hard-coded.
 - Each tool is a plain Ruby class with a JSON schema for input, validation, and an `execute` method. Read-only tools run immediately. **Write tools never write on call.** They create a `Proposal` record (`ai_proposals`: `kind`, `payload` jsonb, `status`: pending/approved/rejected) and return it. The UI shows it as a confirmation card. Approval executes the write through normal model code.
 - Conversations and messages are stored (`ai_conversations`, `ai_messages`) so chats survive reloads.
 

@@ -1,5 +1,7 @@
 # Brief: extract the Buckets LLM layer into a reusable gem
 
+**Done (2026-11-16):** `llm_kit` 0.1.0 in `~/projects/llm_kit` (private repo `Riru-isla/llm_kit`), wired into Reliquary (see 04-assistant, Implementation notes). Buckets still uses its own copy.
+
 Written 2026-11-16 at the end of a Reliquary planning session, for a new session that
 builds the gem. Read this first; it is the whole context you need.
 

@@ -1,0 +1,114 @@
+# AI providers and which ones each task uses, in order (fallbacks). Read by the
+# llm_kit gem (config/initializers/llm_kit.rb). Same format and variable names
+# as Buckets, so the same backend/.env lines work in both apps.
+#
+# Two adapters cover every provider:
+#   openai_compatible: anything speaking the OpenAI chat-completions API
+#                      (Ollama, LM Studio, Gemini, DeepSeek, Kimi/Moonshot, OpenAI...)
+#   anthropic:         Claude, through the anthropic gem (not in the Gemfile yet:
+#                      add it before setting ANTHROPIC_API_KEY)
+#
+# A provider is used only when it is configured: a model, plus an API key
+# unless `requires_key: false` (local models). Keys come from the environment
+# (backend/.env, which git ignores) - never put them in this file.
+#
+# Every task tries the same order, LLM_PROVIDERS (local first: data stays on
+# this Mac unless the local model is unavailable). One task can get its own
+# order with LLM_<TASK>_PROVIDERS. Configured providers outside the order can
+# still be picked by hand in the assistant; the order stays as their fallback.
+#
+# Environment variables:
+#   LOCAL_MODEL=qwen3.5:9b            or several: LOCAL_MODELS=a,b (local, local_2...)
+#   OLLAMA_URL=http://localhost:11434
+#   LOCAL_REASONING_EFFORT=none       optional; faster, less accurate thinking models
+#   LOCAL_TIMEOUT=300                 seconds
+#   LLM_PROVIDERS=local,gemini        default: local,claude,kimi,deepseek,gemini,openai
+#   ANTHROPIC_API_KEY / CLAUDE_MODEL / CLAUDE_EFFORT / CLAUDE_SONNET_MODEL / CLAUDE_HAIKU_MODEL
+#   GEMINI_API_KEY / GEMINI_MODEL / GEMINI_BASE_URL
+#   KIMI_API_KEY / KIMI_MODEL / KIMI_BASE_URL
+#   DEEPSEEK_API_KEY / DEEPSEEK_MODEL / DEEPSEEK_BASE_URL
+#   OPENAI_API_KEY / OPENAI_MODEL / OPENAI_BASE_URL
+
+default: &default
+  providers:
+    claude:
+      adapter: anthropic
+      api_key: <%= ENV["ANTHROPIC_API_KEY"] %>
+      model: <%= ENV.fetch("CLAUDE_MODEL", "claude-opus-5-5") %>
+      effort: <%= ENV.fetch("CLAUDE_EFFORT", "medium") %>
+    claude_sonnet:
+      adapter: anthropic
+      api_key: <%= ENV["ANTHROPIC_API_KEY"] %>
+      model: <%= ENV.fetch("CLAUDE_SONNET_MODEL", "claude-sonnet-5-5") %>
+      effort: <%= ENV.fetch("CLAUDE_EFFORT", "medium") %>
+    # No effort setting: optional, and not every model takes it.
+    claude_haiku:
+      adapter: anthropic
+      api_key: <%= ENV["ANTHROPIC_API_KEY"] %>
+      model: <%= ENV.fetch("CLAUDE_HAIKU_MODEL", "claude-haiku-5-5") %>
+    kimi:
+      adapter: openai_compatible
+      base_url: <%= ENV.fetch("KIMI_BASE_URL", "https://api.moonshot.ai/v1") %>
+      api_key: <%= ENV["KIMI_API_KEY"] %>
+      model: <%= ENV["KIMI_MODEL"] %>
+    deepseek:
+      adapter: openai_compatible
+      base_url: <%= ENV.fetch("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1") %>
+      api_key: <%= ENV["DEEPSEEK_API_KEY"] %>
+      model: <%= ENV["DEEPSEEK_MODEL"] %>
+    # Google's OpenAI-compatible endpoint. The free tier lets Google use what is
+    # sent to improve its products.
+    gemini:
+      adapter: openai_compatible
+      base_url: <%= ENV.fetch("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai") %>
+      api_key: <%= ENV["GEMINI_API_KEY"] %>
+      model: <%= ENV.fetch("GEMINI_MODEL", "gemini-flash-latest") %>
+    openai:
+      adapter: openai_compatible
+      base_url: <%= ENV.fetch("OPENAI_BASE_URL", "https://api.openai.com/v1") %>
+      api_key: <%= ENV["OPENAI_API_KEY"] %>
+      model: <%= ENV["OPENAI_MODEL"] %>
+    # Local models (Ollama, LM Studio...). The first is "local" (the one
+    # LLM_PROVIDERS uses); the rest are local_2, local_3... for the picker.
+<% local_models = ENV.fetch("LOCAL_MODELS") { ENV["LOCAL_MODEL"].to_s }.split(",").map(&:strip).reject(&:empty?) %>
+<% local_models.each_with_index do |model, index| %>
+    <%= index.zero? ? "local" : "local_#{index + 1}" %>:
+      adapter: openai_compatible
+      base_url: <%= ENV.fetch("OLLAMA_URL", "http://localhost:11434") %>/v1
+      model: <%= model %>
+      requires_key: false
+      reasoning_effort: <%= ENV["LOCAL_REASONING_EFFORT"] %>
+      # A thinking model can take minutes, and Ollama answers one request at a time.
+      timeout: <%= ENV.fetch("LOCAL_TIMEOUT", 300) %>
+<% end %>
+<% order = ENV.fetch("LLM_PROVIDERS", "local,claude,kimi,deepseek,gemini,openai") %>
+  tasks:
+    chat:
+      providers: <%= ENV.fetch("LLM_CHAT_PROVIDERS", order) %>
+
+development:
+  <<: *default
+
+production:
+  <<: *default
+
+# Fixed, fake providers: tests never read real keys and never call a real API.
+test:
+  providers:
+    local:
+      adapter: openai_compatible
+      base_url: http://local.example.test/v1
+      model: local-test
+      requires_key: false
+    gemini:
+      adapter: openai_compatible
+      base_url: https://gemini.example.test/v1
+      api_key: test-gemini-key
+      model: gemini-test
+    unconfigured:
+      adapter: openai_compatible
+      base_url: https://nobody.example.test/v1
+      model: some-model
+  tasks:
+    chat:
+      providers: local,unconfigured,gemini
