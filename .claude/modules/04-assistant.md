@@ -29,6 +29,14 @@ A conversational assistant that does data entry for me ("I just bought this box"
 - (2026-11-15) Planned read tool `search_notes(text, project?, miniature?)`: full-text/fuzzy (later semantic) search over Workbench notes, returning each match with its place (miniature, kit, project, stage), linked paints and photos, so answers can quote the note ("where was this bolter from?"). Data: 03-workbench, "Phase 03b-1".
 - (2026-11-15) **Data ownership:** every tool runs scoped to `Current.account` from the session; the model never passes or chooses an account, and tool specs prove a tool can't read another account's records. Cross-account statistics ("most users use this") are out of scope, and would need explicit consent and a GDPR review (99-later).
 
+## Decisions (2026-11-16)
+- **Same assistant as Buckets** (`~/projects/buckets`): a floating button at the bottom right opens a chat panel with a model picker ("Auto" or a specific model), "New conversation", answers as safe Markdown (no links or images), "Answered by …".
+- **AI layer: our own gem**, extracted from Buckets' `Llm` layer (provider-neutral messages, OpenAI-compatible adapter for Ollama/LM Studio/Gemini/…, optional Claude adapter, fallback order, `prefer:` for the picker, a logging hook, the tool loop). Not `ruby_llm`, and the `anthropic` gem only if a Claude provider is configured. Brief for the extraction session: `.claude/llm-gem-brief.md`. Replaces PLAN.md's `ruby_llm`.
+- **Local models first** (Ollama on the Mac); the user has no paid Anthropic key. Same config format and `.env` variable names as Buckets, in Reliquary's own `backend/.env` (the user copies keys in).
+- **Conversations saved on the server** (survive reloads, available on the phone, a list of past chats), unlike Buckets.
+- **Write actions open the app's own forms filled in** (like Buckets' prefill), never save by themselves: first new army, new project, Photo/Note on any record, new recipe; schemes later.
+- Order: the gem first (separate session), then this module's spec (tools, system prompt, tables, panel), then backend, then the panel.
+
 ## Open questions
 - [ ] Which machine runs the local model, and which model size? (PLAN.md open decision 2.)
 - [ ] Can a confirmation card be **edited** before approving, or only approved/rejected?
