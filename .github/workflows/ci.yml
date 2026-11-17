@@ -35,12 +35,6 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install libvips
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42
-      # llm_kit is a private repo, cloned over SSH on the Mac; here over HTTPS with
-      # a read-only token (repository secret LLM_KIT_TOKEN).
-      - name: Read the private llm_kit gem
-        env:
-          LLM_KIT_TOKEN: ${{ secrets.LLM_KIT_TOKEN }}
-        run: git config --global url."https://x-access-token:${LLM_KIT_TOKEN}@github.com/Riru-isla/llm_kit".insteadOf "git@github.com:Riru-isla/llm_kit"
       - uses: ruby/setup-ruby@v1
         with:
           working-directory: backend

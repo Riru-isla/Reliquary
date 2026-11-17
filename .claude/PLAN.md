@@ -74,7 +74,7 @@ The repository is **private**, under a personal GitHub account. Do not publish i
 - Solid Queue for background jobs (no Redis)
 - Rails 8 authentication generator (cookie session)
 - Active Storage + libvips for photos (local disk now; keep config swappable to S3-compatible)
-- `llm_kit`, our own gem for LLM access (private repo `Riru-isla/llm_kit`, extracted from Buckets): local models first (Ollama), any OpenAI-compatible provider, Claude optional; fallback order and providers from `config/llm.yml`
+- `llm_kit`, our own gem for LLM access (public repo `Riru-isla/llm_kit`, extracted from Buckets): local models first (Ollama), any OpenAI-compatible provider, Claude optional; fallback order and providers from `config/llm.yml`
 - RSpec, FactoryBot, WebMock, SimpleCov (100% line coverage, enforced)
 
 **Frontend** (`frontend/`)

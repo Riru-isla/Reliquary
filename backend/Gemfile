@@ -14,9 +14,9 @@ gem "neighbor", "~> 1.2"
 gem "csv", "~> 3.3"
 
 # LLM access, local models first (assistant, module 04): our own gem, extracted
-# from Buckets. Private repo; CI reads it with the LLM_KIT_TOKEN secret.
-# Claude providers would also need `gem "anthropic"` (not used for now).
-gem "llm_kit", git: "git@github.com:Riru-isla/llm_kit.git", tag: "v0.1.0"
+# from Buckets (public repo). Claude providers would also need `gem "anthropic"`
+# (not used for now).
+gem "llm_kit", github: "Riru-isla/llm_kit", tag: "v0.1.0"
 
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
