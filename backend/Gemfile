@@ -59,6 +59,9 @@ group :development, :test do
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
 
+  # Loads backend/.env (AI provider keys and models, see config/llm.yml); git ignores it
+  gem "dotenv-rails", "~> 3.2"
+
   gem "rspec-rails", "~> 8.1"
   gem "factory_bot_rails", "~> 6.5"
 end

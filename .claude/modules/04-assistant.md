@@ -52,6 +52,7 @@ A conversational assistant that does data entry for me ("I just bought this box"
 ## Implementation notes
 **AI layer wired in (2026-11-16), before the rest of the module:**
 - Gem `llm_kit` 0.1.0 (`~/projects/llm_kit`, private repo `Riru-isla/llm_kit`, tag `v0.1.0`), replacing `ruby_llm` in the Gemfile. Plain Ruby, no runtime dependencies; Claude would also need `gem "anthropic"` (not added: no key yet). API and examples: the gem's README.
+- Keys and models go in `backend/.env` (git ignores it), loaded by `dotenv-rails` in development and test.
 - `config/llm.yml`: the Buckets format and `.env` variable names (`LOCAL_MODEL`, `OLLAMA_URL`, `LLM_PROVIDERS`, `GEMINI_API_KEY`...); one task so far, `chat`. The test environment uses fake hosts only.
 - `config/initializers/llm_kit.rb`: `LlmKit.configure` with those settings; `on_call` logs each call in `llm_calls` (account, task, provider, model, status, latency, tokens, error; never content) via `LlmCall.record`, under the `context:` passed to `LlmKit::Client` or else `Current.account`.
 - Specs: `spec/support/llm_kit.rb` loads `LlmKit::Testing` (`FakeProvider`, `llm_response`, `tool_call`), the base for `rake ai:eval`'s mock provider.

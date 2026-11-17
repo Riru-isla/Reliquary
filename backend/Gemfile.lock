@@ -108,6 +108,10 @@ GEM
       irb (~> 1.10)
       reline (>= 0.3.8)
     diff-lcs (1.6.2)
+    dotenv (3.2.0)
+    dotenv-rails (3.2.0)
+      dotenv (= 3.2.0)
+      railties (>= 6.1)
     drb (2.2.3)
     erb (6.0.7)
     erubi (1.13.1)
@@ -381,6 +385,7 @@ DEPENDENCIES
   bundler-audit
   csv (~> 3.3)
   debug
+  dotenv-rails (~> 3.2)
   factory_bot_rails (~> 6.5)
   image_processing (~> 1.2)
   llm_kit!
